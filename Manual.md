@@ -1,118 +1,115 @@
-# 📦 Manual de Execução - Cadastro de Insumos
+# Manual de Execução - Cadastro de Insumos
 
-Este documento descreve os passos necessários para executar a aplicação de Cadastro de Insumos, composta por **backend (.NET 8)** e **frontend (Angular)**.
+Este documento descreve como executar a aplicação de Cadastro de Insumos, composta por **backend (.NET 8)**, **banco SQL Server** e **frontend (Angular)**. Todos os comandos partem da raiz do repositório.
 
----
-
-## 🛠️ Tecnologias Utilizadas
+## Tecnologias Utilizadas
 
 - .NET 8 (API REST)
 - Entity Framework Core
 - SQL Server
 - Angular
 - Swagger (documentação da API)
+- Docker Compose (ambiente local)
 
----
+## Pré-requisitos
 
-## 🚀 Backend (.NET 8)
+- Para a opção 1: [Docker Desktop](https://www.docker.com/products/docker-desktop/) (ou Docker Engine com o plugin `compose`).
+- Para a opção 2: [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0), [Node.js 22 ou superior](https://nodejs.org/) e um SQL Server (pode ser o do próprio Docker).
 
-### 📁 1. Acesse a pasta do projeto
-
-```bash
-cd ZCK.OrdensProducao.Api
-```
-
----
-
-### ⚙️ 2. Configure a connection string
-
-Edite o arquivo:
-
-```
-appsettings.json
-```
-
-Exemplo:
-
-```json
-"ConnectionStrings": {
-  "DefaultConnection": "Server=SEU_SERVIDOR;Database=SEU_BANCO;Trusted_Connection=True;"
-}
-```
-
----
-
-### ▶️ 3. Execute a aplicação
+## Opção 1: tudo com Docker
 
 ```bash
-dotnet run
+docker compose up --build
 ```
 
----
+O comando sobe três serviços:
 
-### 🌐 4. Acesse a API
+| Serviço | Endereço |
+|---|---|
+| Tela (Angular) | http://localhost:4200 |
+| API + Swagger | http://localhost:5188/swagger |
+| SQL Server | `localhost,14333` (usuário `sa`) |
 
-A documentação interativa estará disponível em:
+O banco `InsumosDb` e as tabelas são criados automaticamente quando a API sobe. A API só inicia depois que o SQL Server está respondendo.
 
+Para parar: `docker compose down`. Para parar e apagar os dados do banco: `docker compose down -v`.
+
+## Opção 2: rodando API e tela na máquina
+
+### 1. Banco de dados
+
+Escolha uma das formas:
+
+**a) SQL Server no Docker (recomendado).** Sobe só o banco; a API em modo Development já aponta para ele.
+
+```bash
+docker compose up -d db
 ```
-http://localhost:5188/swagger
+
+**b) SQL Server instalado na máquina.** Informe a connection string pela variável de ambiente antes de rodar a API, sem editar nenhum arquivo:
+
+```powershell
+# PowerShell
+$env:ConnectionStrings__DefaultConnection = "Server=localhost\SQLEXPRESS;Database=InsumosDb;Trusted_Connection=True;TrustServerCertificate=True;"
 ```
 
----
+```bash
+# bash
+export ConnectionStrings__DefaultConnection="Server=localhost;Database=InsumosDb;User Id=sa;Password=SUA_SENHA;TrustServerCertificate=True;"
+```
 
-## 💻 Frontend (Angular)
+### 2. API
 
-### 📁 1. Acesse a pasta do projeto
+```bash
+dotnet run --project src/ZCK.OrdensProducao.Api --launch-profile http
+```
+
+A documentação interativa fica em http://localhost:5188/swagger. Na subida, a API cria o banco (se não existir) e aplica as migrations pendentes.
+
+### 3. Tela
 
 ```bash
 cd insumos-front
+npm ci
+npm start
 ```
 
----
+Acesse http://localhost:4200.
 
-### 📦 2. Instale as dependências
+## Configuração por ambiente
+
+| Configuração | Onde | Padrão |
+|---|---|---|
+| `ConnectionStrings__DefaultConnection` | variável de ambiente ou `appsettings.{Ambiente}.json` | Development: SQL Server do Docker (`localhost,14333`). Fora de Development não há valor padrão: a API não sobe sem ela. |
+| `Database__AplicarMigrationsAoIniciar` | variável de ambiente ou appsettings | `true` |
+| `MSSQL_SA_PASSWORD` | variável de ambiente lida pelo `docker-compose.yml` | senha de desenvolvimento definida no compose |
+
+A senha que aparece no `docker-compose.yml` e no `appsettings.Development.json` vale só para o ambiente local. Em produção a connection string vem sempre de variável de ambiente.
+
+### Aplicar migrations manualmente (opcional)
+
+Se preferir não aplicar as migrations na subida (`Database__AplicarMigrationsAoIniciar=false`):
 
 ```bash
-npm install
+dotnet tool install --global dotnet-ef --version 8.*
+dotnet ef database update --project src/ZCK.OrdensProducao.Api
 ```
 
----
+## Funcionalidades
 
-### ▶️ 3. Execute a aplicação
+- Cadastro de insumos
+- Listagem de insumos
+- Exclusão de insumos
 
-```bash
-ng serve
-```
+## Estrutura da Solução
 
----
+- **Backend** (`src/ZCK.OrdensProducao.Api`): API REST responsável pelo gerenciamento dos dados e persistência no banco SQL Server
+- **Frontend** (`insumos-front`): interface SPA em Angular consumindo a API
+- **`docker-compose.yml`**: ambiente local completo (banco, API e tela)
 
-### 🌐 4. Acesse no navegador
+## Observações
 
-```
-http://localhost:4200
-```
-
----
-
-## 📋 Funcionalidades
-
-- ✅ Cadastro de insumos  
-- ✅ Listagem de insumos  
-- ✅ Exclusão de insumos  
-
----
-
-## 🧠 Estrutura da Solução
-
-- **Backend:** API REST responsável pelo gerenciamento dos dados e persistência no banco SQL Server  
-- **Frontend:** Interface SPA em Angular consumindo a API  
-
----
-
-## 📝 Observações
-
-- Projeto desenvolvido seguindo padrão REST  
-- Integração completa entre frontend e backend  
-- Versionamento com Git utilizando commits semânticos  
-- Documentação da API disponível via Swagger  
-
+- Projeto desenvolvido seguindo padrão REST
+- Integração completa entre frontend e backend
+- Versionamento com Git utilizando commits semânticos
+- Documentação da API disponível via Swagger

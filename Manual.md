@@ -34,6 +34,14 @@ O banco `InsumosDb` e as tabelas são criados automaticamente quando a API sobe.
 
 Para parar: `docker compose down`. Para parar e apagar os dados do banco: `docker compose down -v`.
 
+## Acesso
+
+Consultar insumos e ordens é aberto. Cadastrar, editar, excluir e cancelar exigem login, e a tela pede login antes de abrir.
+
+Em desenvolvimento (Docker ou `dotnet run`) o usuário é **`admin`** e a senha é **`Senha@Dev2026`**. Essas credenciais valem só no ambiente local.
+
+No Swagger: chame `POST /api/auth/login`, copie o `token` da resposta, clique em **Authorize** e cole o token.
+
 ## Opção 2: rodando API e tela na máquina
 
 ### 1. Banco de dados
@@ -83,8 +91,32 @@ Acesse http://localhost:4200.
 | `ConnectionStrings__DefaultConnection` | variável de ambiente ou `appsettings.{Ambiente}.json` | Development: SQL Server do Docker (`localhost,14333`). Fora de Development não há valor padrão: a API não sobe sem ela. |
 | `Database__AplicarMigrationsAoIniciar` | variável de ambiente ou appsettings | `true` |
 | `MSSQL_SA_PASSWORD` | variável de ambiente lida pelo `docker-compose.yml` | senha de desenvolvimento definida no compose |
+| `Auth__Usuario` | variável de ambiente | Development: `admin`. Fora de Development a API não sobe sem ela. |
+| `Auth__SenhaHash` | variável de ambiente | Development: hash de `Senha@Dev2026`. Fora de Development a API não sobe sem ela. |
+| `Auth__ChaveJwt` | variável de ambiente | Development: chave local. Fora de Development é obrigatória, com pelo menos 32 caracteres. |
+| `Auth__MinutosDeValidade` | variável de ambiente ou appsettings | `60` |
+| `Cors__OrigensPermitidas__0` | variável de ambiente ou appsettings | `http://localhost:4200` |
+| `RateLimit__LoginPorMinuto` / `RateLimit__EscritasPorMinuto` | variável de ambiente ou appsettings | `5` / `30` por IP |
 
-A senha que aparece no `docker-compose.yml` e no `appsettings.Development.json` vale só para o ambiente local. Em produção a connection string vem sempre de variável de ambiente.
+As senhas e a chave que aparecem no `docker-compose.yml` e no `appsettings.Development.json` valem só para o ambiente local. Em produção, connection string, usuário, hash da senha e chave JWT vêm sempre de variável de ambiente.
+
+### Senha e chave para produção
+
+O hash da senha é gerado pela própria API, sem subi-la. A senha é digitada no terminal e não fica no histórico:
+
+```bash
+dotnet run --project src/OrdensProducao.Api -- --gerar-hash-senha
+```
+
+A chave JWT pode ser qualquer texto aleatório com 32 caracteres ou mais, por exemplo:
+
+```powershell
+[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(48))
+```
+
+### Segurança
+
+O teste de invasão, o que foi corrigido e os riscos aceitos estão no [PENTEST.md](PENTEST.md).
 
 ### Aplicar migrations manualmente (opcional)
 
@@ -125,6 +157,7 @@ O relatório de cobertura sai no console e em `coverage/coverage.cobertura.xml`.
 
 ## Funcionalidades
 
+- Login (JWT) para as operações de escrita
 - Cadastro de insumos
 - Listagem de insumos, com busca por nome e paginação
 - Edição de insumos

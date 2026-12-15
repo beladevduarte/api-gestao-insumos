@@ -78,6 +78,19 @@ Também encontrei uma diferença de precisão: o modelo declara `Quantidade` com
 - **Fake em vez de mock** para o `IInsumoRepository`: as regras dependem de estado ("esse nome já existe?", "esse id existe?"). Com uma lista em memória, o teste monta os dados e confere o resultado, sem programar cada chamada. O fake também simula o banco recusando o nome pelo índice único.
 - **Cobertura:** coverlet medindo só o namespace `Servicos`, com limite de 80% de linhas que reprova o build. Hoje está em 100% de linhas e ramificações, e os unitários sozinhos já chegam a 100%. Cobertura alta não prova ausência de bug; ela só mostra que nenhuma regra ficou sem teste.
 - **`global.json`** fixa o SDK do .NET 8. A máquina de desenvolvimento tinha um SDK 11 preview, que era usado por padrão.
+- Depois da tarefa 11 são **123 testes no backend** e **47 no front**: entraram os de login, token inválido, limite de requisições, CORS, cabeçalhos e erro 500 genérico.
+
+## 11. Segurança
+
+Escrevi o script de pentest **antes** de mexer no código e rodei contra o estado anterior, para ter evidência do problema e não só da correção: 13 vulnerabilidades em 23 ataques antes, 0 depois. Detalhes no `PENTEST.md`.
+
+- **JWT com um usuário vindo da configuração**, em vez de um cadastro de usuários: protege as escritas, que é o que o desafio pede, sem criar uma tela de usuários fora do escopo. A senha fica só como hash (PBKDF2 do ASP.NET Identity), e o hash é gerado pela própria API (`--gerar-hash-senha`). Fora de Development a API não sobe sem usuário, hash e chave de 32 caracteres ou mais.
+- **Leitura aberta, escrita protegida.** No front, a tela inteira pede login, porque ela existe para manter os insumos.
+- **Limite por IP:** 5 logins e 30 escritas por minuto, configuráveis. O limite vem antes da autenticação, então tentativas sem token também contam.
+- **Corpo de até 64 KB**, checado pelo `Content-Length` e no Kestrel, com 413 em ProblemDetails.
+- **401, 413, 429 e 500 no mesmo formato** dos outros erros (ProblemDetails), com mensagem em português e sem detalhe interno.
+- **CSP no front:** precisei desligar o CSS crítico inline do build de produção, porque ele usa um `onload` inline que a CSP bloquearia e a página ficaria sem estilo. Conferi isso no navegador com o build de produção.
+- **Dependências:** o `npm audit` e o `dotnet list package --vulnerable` acharam vulnerabilidades conhecidas, inclusive no Angular que vai para o navegador. Subi só versões de patch (EF Core 8.0.5 para 8.0.11, Angular 21.2.5 para 21.2.27). O que sobrou está só nas ferramentas de build e no SQLite dos testes, e está explicado no `PENTEST.md`.
 
 ## Tempo gasto
 
@@ -91,6 +104,7 @@ Também encontrei uma diferença de precisão: o modelo declara `Quantidade` com
 | 4, 5 e 6. Tela, busca e paginação | a preencher |
 | 2. Migrations | a preencher |
 | 7. Testes | a preencher |
+| 11. Segurança e pentest | a preencher |
 
 ## Uso de IA
 

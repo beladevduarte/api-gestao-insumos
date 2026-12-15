@@ -15,9 +15,16 @@ namespace OrdensProducao.Api.Data
         {
             base.OnModelCreating(modelBuilder);
 
-            modelBuilder.Entity<Insumo>()
-                .Property(i => i.Custo)
-                .HasPrecision(18, 2);
+            modelBuilder.Entity<Insumo>(insumo =>
+            {
+                insumo.Property(i => i.Nome).HasMaxLength(100).IsRequired();
+                insumo.Property(i => i.UnidadeMedida).HasMaxLength(5).IsRequired();
+                insumo.Property(i => i.Custo).HasPrecision(18, 2);
+
+                // No SQL Server a collation padrão não diferencia maiúsculas, então o índice
+                // garante o nome único mesmo se duas requisições chegarem ao mesmo tempo.
+                insumo.HasIndex(i => i.Nome).IsUnique();
+            });
 
             modelBuilder.Entity<ItemReceita>()
                 .Property(i => i.Quantidade)

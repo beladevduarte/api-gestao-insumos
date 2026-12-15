@@ -1,0 +1,138 @@
+name: CI
+
+on:
+  push:
+    branches: [main, evolucao]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Um push novo na mesma branch cancela a execução anterior.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  api:
+    name: API (build, testes, cobertura e pacotes)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      # SDK mais recente do .NET 8, compatível com o global.json (rollForward latestFeature)
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restaurar
+        run: dotnet restore OrdensProducao.sln
+
+      - name: Compilar
+        run: dotnet build OrdensProducao.sln -c Release --no-restore
+
+      # Unitários e integração. O build falha se a cobertura das regras ficar abaixo de 80%.
+      - name: Testes com cobertura
+        run: dotnet test OrdensProducao.sln -c Release --no-build -p:CollectCoverage=true
+
+      - name: Publicar relatório de cobertura
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cobertura
+          path: coverage/coverage.cobertura.xml
+          if-no-files-found: ignore
+
+      # A API (o que vai para produção) não pode ter pacote vulnerável.
+      # O projeto de testes só é listado: o risco aceito está explicado no PENTEST.md.
+      - name: Pacotes vulneráveis
+        run: |
+          dotnet list src/OrdensProducao.Api package --vulnerable --include-transitive | tee api-vulneraveis.txt
+          dotnet list tests/OrdensProducao.Api.Tests package --vulnerable --include-transitive
+          if grep -qE '^\s+>' api-vulneraveis.txt; then
+            echo "::error::A API tem pacotes com vulnerabilidade conhecida."
+            exit 1
+          fi
+
+  front:
+    name: Front (testes, build e pacotes)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: insumos-front
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: insumos-front/package-lock.json
+
+      - name: Instalar dependências
+        run: npm ci
+
+      # Só o que vai para o navegador reprova o CI; as ferramentas de build aparecem no relatório.
+      - name: Pacotes vulneráveis
+        run: |
+          npm audit --omit=dev --audit-level=moderate
+          npm audit || true
+
+      - name: Testes
+        run: npx ng test --watch=false
+
+      - name: Build de produção
+        run: npx ng build --configuration production
+
+  docker:
+    name: Docker (sobe do zero e responde)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: [api, front]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Subir banco, API e front
+        run: docker compose up -d --build
+
+      - name: Esperar a API (cria o banco e aplica as migrations)
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fs http://localhost:5188/api/insumos > /dev/null; then echo "API no ar"; exit 0; fi
+            sleep 5
+          done
+          echo "::error::A API não respondeu em 5 minutos."
+          exit 1
+
+      - name: Fluxo básico
+        run: |
+          set -e
+          echo "Escrita sem token:"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
+            -d '{"nome":"Farinha","unidadeMedida":"Kg","custo":4.5}' http://localhost:5188/api/insumos)" = 401
+
+          echo "Login com o usuário de desenvolvimento:"
+          TOKEN=$(curl -fs -H 'Content-Type: application/json' \
+            -d '{"usuario":"admin","senha":"Senha@Dev2026"}' http://localhost:5188/api/auth/login \
+            | sed -E 's/.*"token":"([^"]+)".*/\1/')
+          test -n "$TOKEN"
+
+          echo "Cadastro com token:"
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+            -d '{"nome":"Farinha","unidadeMedida":"Kg","custo":4.5}' http://localhost:5188/api/insumos)" = 201
+          curl -fs "http://localhost:5188/api/insumos?busca=farinha" | grep -q '"total":1'
+
+          echo "Front no ar com CSP:"
+          curl -fs -D - -o /dev/null http://localhost:4200/ | grep -qi '^content-security-policy:'
+          curl -fs http://localhost:4200/entrar | grep -q '<app-root'
+
+      - name: Logs em caso de falha
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: Derrubar
+        if: always()
+        run: docker compose down -v

@@ -54,7 +54,14 @@ namespace OrdensProducao.Api.Servicos
             };
 
             await _repositorio.AdicionarAsync(insumo);
-            await _repositorio.SalvarAsync();
+            try
+            {
+                await _repositorio.SalvarAsync();
+            }
+            catch (NomeDuplicadoException)
+            {
+                return Resultado<InsumoResponse>.Conflito(NomeRepetido(dados.Nome));
+            }
 
             return Resultado<InsumoResponse>.Ok(ParaResponse(insumo));
         }
@@ -75,7 +82,14 @@ namespace OrdensProducao.Api.Servicos
             insumo.Nome = dados.Nome;
             insumo.UnidadeMedida = dados.UnidadeMedida;
             insumo.Custo = dados.Custo;
-            await _repositorio.SalvarAsync();
+            try
+            {
+                await _repositorio.SalvarAsync();
+            }
+            catch (NomeDuplicadoException)
+            {
+                return Resultado<InsumoResponse>.Conflito(NomeRepetido(dados.Nome));
+            }
 
             return Resultado<InsumoResponse>.Ok(ParaResponse(insumo));
         }

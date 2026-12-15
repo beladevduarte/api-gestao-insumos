@@ -11,6 +11,15 @@ namespace OrdensProducao.Api.Repositorios
         Task<bool> ExisteNomeAsync(string nome, int? ignorarId = null);
         Task AdicionarAsync(Insumo insumo);
         Task RemoverAsync(Insumo insumo);
+        // Lança NomeDuplicadoException se o índice único do nome for violado.
         Task SalvarAsync();
+    }
+
+    // Acontece quando dois cadastros com o mesmo nome passam pela checagem ao mesmo tempo
+    // e o segundo esbarra no índice único do banco.
+    public class NomeDuplicadoException : Exception
+    {
+        public NomeDuplicadoException(Exception interna)
+            : base("Já existe um insumo com esse nome.", interna) { }
     }
 }

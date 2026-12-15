@@ -55,6 +55,27 @@ namespace OrdensProducao.Api.Tests.Insumos
         }
 
         [Fact]
+        public async Task Criar_quando_o_banco_recusa_o_nome_por_corrida_e_conflito()
+        {
+            _repositorio.BancoRecusaNomeAoSalvar = true;
+
+            var resultado = await _servico.CriarAsync(new InsumoRequest("Farinha", "Kg", 1m));
+
+            Assert.Equal(TipoFalha.Conflito, resultado.Falha);
+        }
+
+        [Fact]
+        public async Task Atualizar_quando_o_banco_recusa_o_nome_por_corrida_e_conflito()
+        {
+            _repositorio.Com(Novo("Farinha"));
+            _repositorio.BancoRecusaNomeAoSalvar = true;
+
+            var resultado = await _servico.AtualizarAsync(1, new InsumoRequest("Sal", "Kg", 1m));
+
+            Assert.Equal(TipoFalha.Conflito, resultado.Falha);
+        }
+
+        [Fact]
         public async Task Atualizar_altera_os_campos()
         {
             _repositorio.Com(Novo("Farinha"));

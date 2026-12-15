@@ -13,6 +13,9 @@ namespace OrdensProducao.Api.Tests.Fakes
         public List<Insumo> Insumos { get; } = new();
         public int VezesSalvo { get; private set; }
 
+        // Simula o banco recusando o nome pelo índice único (corrida entre duas requisições).
+        public bool BancoRecusaNomeAoSalvar { get; set; }
+
         public FakeInsumoRepository Com(params Insumo[] insumos)
         {
             foreach (var insumo in insumos)
@@ -56,6 +59,9 @@ namespace OrdensProducao.Api.Tests.Fakes
 
         public Task SalvarAsync()
         {
+            if (BancoRecusaNomeAoSalvar)
+                throw new NomeDuplicadoException(new Exception("IX_Insumos_Nome"));
+
             VezesSalvo++;
             return Task.CompletedTask;
         }

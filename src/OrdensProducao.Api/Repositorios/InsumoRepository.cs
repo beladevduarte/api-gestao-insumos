@@ -54,6 +54,23 @@ namespace OrdensProducao.Api.Repositorios
             return Task.CompletedTask;
         }
 
-        public Task SalvarAsync() => _context.SaveChangesAsync();
+        public async Task SalvarAsync()
+        {
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException ex) when (ViolouNomeUnico(ex))
+            {
+                throw new NomeDuplicadoException(ex);
+            }
+        }
+
+        // SQL Server cita o nome do índice; SQLite cita a coluna.
+        private static bool ViolouNomeUnico(DbUpdateException ex)
+        {
+            var mensagem = ex.InnerException?.Message ?? string.Empty;
+            return mensagem.Contains("IX_Insumos_Nome") || mensagem.Contains("Insumos.Nome");
+        }
     }
 }

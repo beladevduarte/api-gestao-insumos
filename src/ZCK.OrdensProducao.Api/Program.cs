@@ -20,10 +20,22 @@ builder.Services.AddCors(options =>
 });
 
 // DbContext
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(connectionString))
+    throw new InvalidOperationException(
+        "Connection string 'DefaultConnection' não configurada. Defina ConnectionStrings__DefaultConnection.");
+
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure()));
 
 var app = builder.Build();
+
+// Cria o banco e aplica as migrations pendentes ao subir
+if (app.Configuration.GetValue("Database:AplicarMigrationsAoIniciar", true))
+{
+    using var scope = app.Services.CreateScope();
+    scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
+}
 
 // Pipeline
 if (app.Environment.IsDevelopment())

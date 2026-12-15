@@ -112,11 +112,16 @@ Os testes não precisam de SQL Server nem de Docker: os de integração sobem a 
 # Backend: unitários (regras) e integração (API)
 dotnet test
 
+# Backend com relatório de cobertura da camada de regras (falha se ficar abaixo de 80%)
+dotnet test -p:CollectCoverage=true
+
 # Front: serviço, validadores e componente
 cd insumos-front
 npm ci
 npx ng test --watch=false
 ```
+
+O relatório de cobertura sai no console e em `coverage/coverage.cobertura.xml`. A versão do SDK fica fixada no .NET 8 pelo `global.json`.
 
 ## Funcionalidades
 

@@ -72,6 +72,13 @@ Também encontrei uma diferença de precisão: o modelo declara `Quantidade` com
 
 **Bancos criados com a `InitialCreate` antiga** (só existiram na minha máquina): o script `scripts/ajustar-banco-initialcreate.sql` deixa o esquema igual ao da `AdicionaInsumos` e troca o histórico, sem apagar dados. Ele para sem alterar nada se encontrar dados incompatíveis. Testei num banco com 13 insumos; rodar de novo não faz nada.
 
+## 7. Testes
+
+- **90 testes no backend:** 75 unitários (validadores e serviços, sem banco e sem HTTP) e 15 de integração (WebApplicationFactory + SQLite em memória, incluindo 400, 409 e 404). **36 no front** (serviço, validadores e componente). Os testes foram escritos junto de cada tarefa, não no fim.
+- **Fake em vez de mock** para o `IInsumoRepository`: as regras dependem de estado ("esse nome já existe?", "esse id existe?"). Com uma lista em memória, o teste monta os dados e confere o resultado, sem programar cada chamada. O fake também simula o banco recusando o nome pelo índice único.
+- **Cobertura:** coverlet medindo só o namespace `Servicos`, com limite de 80% de linhas que reprova o build. Hoje está em 100% de linhas e ramificações, e os unitários sozinhos já chegam a 100%. Cobertura alta não prova ausência de bug; ela só mostra que nenhuma regra ficou sem teste.
+- **`global.json`** fixa o SDK do .NET 8. A máquina de desenvolvimento tinha um SDK 11 preview, que era usado por padrão.
+
 ## Tempo gasto
 
 | Tarefa | Tempo |
@@ -83,6 +90,7 @@ Também encontrei uma diferença de precisão: o modelo declara `Quantidade` com
 | 8. Bugs nas ordens de produção | a preencher |
 | 4, 5 e 6. Tela, busca e paginação | a preencher |
 | 2. Migrations | a preencher |
+| 7. Testes | a preencher |
 
 ## Uso de IA
 

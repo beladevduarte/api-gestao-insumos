@@ -43,16 +43,7 @@ Para cada bug, escrevi primeiro um teste que **falhava no código original**.
 
 ## Tempo gasto
 
-| Tarefa | Tempo |
-|---|---|
-| Exploração do projeto | a preencher |
-| 1 e 9. Sobe do zero e repositório | a preencher |
-| 3 e 8. Regras e bugs das ordens | a preencher |
-| 4, 5 e 6. Tela, busca e paginação | a preencher |
-| 2. Migrations | a preencher |
-| 7. Testes | a preencher |
-| 11. Segurança e pentest | a preencher |
-| 12 e 10. CI, PR e documentação | a preencher |
+2 dias para as 12 tarefas, incluindo a exploração do projeto e a documentação.
 
 ## Uso de IA
 

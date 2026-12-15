@@ -1,12 +1,18 @@
 <header class="topo">
   <div class="topo__conteudo">
     <span class="topo__sistema">Ordens de Produção</span>
-    <nav class="topo__nav" aria-label="Seções">
-      <a class="topo__link topo__link--ativo" aria-current="page">Insumos</a>
-    </nav>
+    @if (auth.usuario(); as usuario) {
+      <nav class="topo__nav" aria-label="Seções">
+        <a class="topo__link topo__link--ativo" routerLink="/" aria-current="page">Insumos</a>
+      </nav>
+      <div class="topo__sessao">
+        <span class="topo__usuario">{{ usuario }}</span>
+        <button type="button" class="topo__sair" (click)="sair()">Sair</button>
+      </div>
+    }
   </div>
 </header>
 
 <main class="conteudo">
-  <app-insumos></app-insumos>
+  <router-outlet />
 </main>

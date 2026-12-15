@@ -69,6 +69,32 @@ body {
   border-bottom-color: #7fb8cc;
 }
 
+.topo__sessao {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.topo__usuario {
+  color: #c3ccd3;
+}
+
+.topo__sair {
+  background: none;
+  border: 1px solid #4a5a66;
+  border-radius: var(--raio);
+  color: #e7ecef;
+  font: inherit;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+.topo__sair:hover {
+  border-color: #7fb8cc;
+}
+
 .conteudo {
   max-width: 1120px;
   margin: 0 auto;

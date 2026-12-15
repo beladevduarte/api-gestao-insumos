@@ -2,13 +2,14 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Insumo } from '../models/insumo';
+import { environment } from '../../environments/environment';
 
 @Injectable({
   providedIn: 'root'
 })
 export class InsumoService {
 
-  private apiUrl = 'http://localhost:5188/api/insumos';
+  private apiUrl = `${environment.apiUrl}/insumos`;
 
   constructor(private http: HttpClient) {}
 

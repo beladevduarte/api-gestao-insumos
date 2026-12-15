@@ -4,7 +4,8 @@ namespace ZCK.OrdensProducao.Api.Repositorios
 {
     public interface IInsumoRepository
     {
-        Task<List<Insumo>> ListarAsync();
+        // Busca por trecho do nome sem diferenciar maiúsculas, ordenada por nome.
+        Task<(List<Insumo> Itens, int Total)> BuscarAsync(string? busca, int pular, int pegar);
         Task<Insumo?> ObterAsync(int id);
         // Compara sem diferenciar maiúsculas e minúsculas. ignorarId serve para a edição.
         Task<bool> ExisteNomeAsync(string nome, int? ignorarId = null);

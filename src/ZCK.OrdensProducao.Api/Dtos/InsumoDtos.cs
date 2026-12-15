@@ -5,4 +5,6 @@ namespace ZCK.OrdensProducao.Api.Dtos
     public record InsumoRequest(string? Nome, string? UnidadeMedida, decimal? Custo);
 
     public record InsumoResponse(int Id, string Nome, string UnidadeMedida, decimal Custo);
+
+    public record PaginaResponse<T>(IReadOnlyList<T> Itens, int Total, int Pagina, int Tamanho);
 }

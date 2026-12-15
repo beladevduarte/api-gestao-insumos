@@ -13,8 +13,26 @@ namespace ZCK.OrdensProducao.Api.Repositorios
             _context = context;
         }
 
-        public Task<List<Insumo>> ListarAsync() =>
-            _context.Insumos.AsNoTracking().OrderBy(i => i.Nome).ToListAsync();
+        public async Task<(List<Insumo> Itens, int Total)> BuscarAsync(string? busca, int pular, int pegar)
+        {
+            var consulta = _context.Insumos.AsNoTracking();
+
+            if (!string.IsNullOrWhiteSpace(busca))
+            {
+                var termo = busca.Trim().ToUpper();
+                consulta = consulta.Where(i => i.Nome.ToUpper().Contains(termo));
+            }
+
+            var total = await consulta.CountAsync();
+            var itens = await consulta
+                .OrderBy(i => i.Nome)
+                .ThenBy(i => i.Id)
+                .Skip(pular)
+                .Take(pegar)
+                .ToListAsync();
+
+            return (itens, total);
+        }
 
         public Task<Insumo?> ObterAsync(int id) =>
             _context.Insumos.FirstOrDefaultAsync(i => i.Id == id);

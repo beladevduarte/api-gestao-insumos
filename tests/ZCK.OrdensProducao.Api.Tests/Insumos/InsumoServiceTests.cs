@@ -139,9 +139,64 @@ namespace ZCK.OrdensProducao.Api.Tests.Insumos
         {
             _repositorio.Com(Novo("Sal"), Novo("Açúcar"), Novo("Farinha"));
 
-            var lista = await _servico.ListarAsync();
+            var pagina = await _servico.ListarAsync(null, 1, 10);
 
-            Assert.Equal(new[] { "Açúcar", "Farinha", "Sal" }, lista.Select(i => i.Nome));
+            Assert.Equal(new[] { "Açúcar", "Farinha", "Sal" }, pagina.Itens.Select(i => i.Nome));
+            Assert.Equal(3, pagina.Total);
+        }
+
+        [Fact]
+        public async Task Listar_pagina_os_resultados()
+        {
+            for (var i = 1; i <= 25; i++)
+                _repositorio.Com(Novo($"Insumo {i:00}"));
+
+            var pagina = await _servico.ListarAsync(null, 3, 10);
+
+            Assert.Equal(25, pagina.Total);
+            Assert.Equal(3, pagina.Pagina);
+            Assert.Equal(10, pagina.Tamanho);
+            Assert.Equal(new[] { "Insumo 21", "Insumo 22", "Insumo 23", "Insumo 24", "Insumo 25" },
+                pagina.Itens.Select(i => i.Nome));
+        }
+
+        [Theory]
+        [InlineData("far")]
+        [InlineData("FAR")]
+        [InlineData("  Farinha ")]
+        public async Task Listar_busca_no_nome_sem_diferenciar_caixa(string busca)
+        {
+            _repositorio.Com(Novo("Farinha de trigo"), Novo("Sal"), Novo("Farinha integral"));
+
+            var pagina = await _servico.ListarAsync(busca, 1, 10);
+
+            Assert.Equal(2, pagina.Total);
+            Assert.All(pagina.Itens, i => Assert.StartsWith("Farinha", i.Nome));
+        }
+
+        [Theory]
+        [InlineData(0, 10, 1, 10)]
+        [InlineData(-5, 10, 1, 10)]
+        [InlineData(1, 0, 1, InsumoService.TamanhoPadrao)]
+        [InlineData(1, 500, 1, InsumoService.TamanhoMaximo)]
+        [InlineData(2, 50, 2, 50)]
+        public async Task Listar_ajusta_pagina_e_tamanho_fora_da_faixa(int pagina, int tamanho, int paginaEsperada, int tamanhoEsperado)
+        {
+            var resultado = await _servico.ListarAsync(null, pagina, tamanho);
+
+            Assert.Equal(paginaEsperada, resultado.Pagina);
+            Assert.Equal(tamanhoEsperado, resultado.Tamanho);
+        }
+
+        [Fact]
+        public async Task Listar_pagina_alem_do_fim_vem_vazia_com_o_total()
+        {
+            _repositorio.Com(Novo("Sal"));
+
+            var pagina = await _servico.ListarAsync(null, 5, 10);
+
+            Assert.Empty(pagina.Itens);
+            Assert.Equal(1, pagina.Total);
         }
     }
 }

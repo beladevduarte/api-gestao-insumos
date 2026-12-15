@@ -23,8 +23,16 @@ namespace ZCK.OrdensProducao.Api.Tests.Fakes
             return this;
         }
 
-        public Task<List<Insumo>> ListarAsync() =>
-            Task.FromResult(Insumos.OrderBy(i => i.Nome).ToList());
+        public Task<(List<Insumo> Itens, int Total)> BuscarAsync(string? busca, int pular, int pegar)
+        {
+            var filtrados = Insumos
+                .Where(i => string.IsNullOrWhiteSpace(busca) ||
+                            i.Nome.Contains(busca.Trim(), StringComparison.OrdinalIgnoreCase))
+                .OrderBy(i => i.Nome, StringComparer.Ordinal)
+                .ToList();
+
+            return Task.FromResult((filtrados.Skip(pular).Take(pegar).ToList(), filtrados.Count));
+        }
 
         public Task<Insumo?> ObterAsync(int id) =>
             Task.FromResult(Insumos.FirstOrDefault(i => i.Id == id));

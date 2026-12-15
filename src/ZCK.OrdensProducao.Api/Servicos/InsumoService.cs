@@ -6,6 +6,9 @@ namespace ZCK.OrdensProducao.Api.Servicos
 {
     public class InsumoService
     {
+        public const int TamanhoPadrao = 10;
+        public const int TamanhoMaximo = 50;
+
         private const string NaoEncontrado = "Insumo não encontrado. Ele pode ter sido excluído por outra pessoa.";
 
         private readonly IInsumoRepository _repositorio;
@@ -15,10 +18,15 @@ namespace ZCK.OrdensProducao.Api.Servicos
             _repositorio = repositorio;
         }
 
-        public async Task<IReadOnlyList<InsumoResponse>> ListarAsync()
+        // Valores fora da faixa são ajustados em vez de recusados: página < 1 vira 1,
+        // tamanho < 1 vira o padrão e tamanho acima do máximo vira o máximo.
+        public async Task<PaginaResponse<InsumoResponse>> ListarAsync(string? busca, int pagina, int tamanho)
         {
-            var insumos = await _repositorio.ListarAsync();
-            return insumos.Select(ParaResponse).ToList();
+            pagina = Math.Max(pagina, 1);
+            tamanho = tamanho < 1 ? TamanhoPadrao : Math.Min(tamanho, TamanhoMaximo);
+
+            var (itens, total) = await _repositorio.BuscarAsync(busca, (pagina - 1) * tamanho, tamanho);
+            return new PaginaResponse<InsumoResponse>(itens.Select(ParaResponse).ToList(), total, pagina, tamanho);
         }
 
         public async Task<Resultado<InsumoResponse>> ObterAsync(int id)

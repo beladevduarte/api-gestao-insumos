@@ -14,11 +14,14 @@ namespace ZCK.OrdensProducao.Api.Controllers
             _servico = servico;
         }
 
-        // GET: api/insumos
+        // GET: api/insumos?busca=far&pagina=1&tamanho=10
         [HttpGet]
-        public async Task<ActionResult<IReadOnlyList<InsumoResponse>>> Get()
+        public async Task<ActionResult<PaginaResponse<InsumoResponse>>> Get(
+            [FromQuery] string? busca,
+            [FromQuery] int pagina = 1,
+            [FromQuery] int tamanho = InsumoService.TamanhoPadrao)
         {
-            return Ok(await _servico.ListarAsync());
+            return Ok(await _servico.ListarAsync(busca, pagina, tamanho));
         }
 
         // GET: api/insumos/5

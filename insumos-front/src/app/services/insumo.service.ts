@@ -1,27 +1,33 @@
-import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { Insumo } from '../models/insumo';
+import { Insumo, InsumoRequest, Pagina } from '../models/insumo';
 import { environment } from '../../environments/environment';
 
 @Injectable({
   providedIn: 'root'
 })
 export class InsumoService {
+  private readonly http = inject(HttpClient);
+  private readonly apiUrl = `${environment.apiUrl}/insumos`;
 
-  private apiUrl = `${environment.apiUrl}/insumos`;
-
-  constructor(private http: HttpClient) {}
-
-  getInsumos(): Observable<Insumo[]> {
-    return this.http.get<Insumo[]>(this.apiUrl);
+  listar(busca: string, pagina: number, tamanho: number): Observable<Pagina<Insumo>> {
+    let params = new HttpParams().set('pagina', pagina).set('tamanho', tamanho);
+    if (busca.trim()) {
+      params = params.set('busca', busca.trim());
+    }
+    return this.http.get<Pagina<Insumo>>(this.apiUrl, { params });
   }
 
-  addInsumo(insumo: Insumo): Observable<Insumo> {
+  criar(insumo: InsumoRequest): Observable<Insumo> {
     return this.http.post<Insumo>(this.apiUrl, insumo);
   }
 
-  deleteInsumo(id: number): Observable<void> {
+  atualizar(id: number, insumo: InsumoRequest): Observable<Insumo> {
+    return this.http.put<Insumo>(`${this.apiUrl}/${id}`, insumo);
+  }
+
+  excluir(id: number): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
 }

@@ -1,47 +1,164 @@
-<h2>Cadastro de Insumos</h2>
-
-<div *ngIf="mensagemSucesso" style="color: green;">
-  {{ mensagemSucesso }}
+<div class="cabecalho">
+  <h1>Insumos</h1>
+  <p>Matérias-primas usadas nas ordens de produção, com unidade de medida e custo unitário.</p>
 </div>
 
-<div *ngIf="mensagemErro" style="color: red;">
-  {{ mensagemErro }}
-</div>
+@if (aviso(); as a) {
+  <div class="aviso" [class.aviso--erro]="a.tipo === 'erro'" role="status">
+    <span>{{ a.texto }}</span>
+    <button type="button" class="botao-texto" (click)="aviso.set(null)" aria-label="Fechar aviso">Fechar</button>
+  </div>
+}
 
-<form (ngSubmit)="adicionar()">
-  <input type="text" placeholder="Nome" [(ngModel)]="novoInsumo.nome" name="nome" required>
+<div class="grade">
+  <section class="painel" aria-labelledby="titulo-lista">
+    <h2 id="titulo-lista" class="sr-only">Lista de insumos</h2>
 
-  <input type="text" placeholder="Unidade" [(ngModel)]="novoInsumo.unidadeMedida" name="unidade" required>
+    <div class="barra">
+      <div class="campo campo--busca">
+        <label for="busca">Buscar por nome</label>
+        <div class="busca">
+          <input #campoBusca id="busca" type="text" autocomplete="off" placeholder="Ex.: farinha"
+                 (input)="aoDigitarBusca(campoBusca.value)">
+          @if (busca()) {
+            <button type="button" class="botao-texto" (click)="limparBusca(campoBusca)">Limpar</button>
+          }
+        </div>
+      </div>
+      <div class="campo campo--tamanho">
+        <label for="tamanho">Por página</label>
+        <select id="tamanho" [value]="tamanho()" (change)="mudarTamanho($any($event.target).value)">
+          @for (t of tamanhos; track t) {
+            <option [value]="t">{{ t }}</option>
+          }
+        </select>
+      </div>
+    </div>
 
-  <input type="number" step="0.01" [(ngModel)]="novoInsumo.custo" name="custo" placeholder="Custo (R$)" required>
+    @switch (estado()) {
+      @case ('erro') {
+        <div class="estado estado--erro">
+          <p>Não foi possível carregar os insumos. Verifique se a API está no ar.</p>
+          <button type="button" class="botao botao--secundario" (click)="recarregar()">Tentar novamente</button>
+        </div>
+      }
+      @default {
+        @if (estado() === 'carregando' && insumos().length === 0) {
+          <div class="estado" aria-live="polite">Carregando insumos…</div>
+        } @else if (insumos().length === 0) {
+          <div class="estado">
+            @if (busca()) {
+              Nenhum insumo encontrado para "{{ busca() }}".
+            } @else {
+              Nenhum insumo cadastrado ainda. Use o formulário ao lado para cadastrar o primeiro.
+            }
+          </div>
+        } @else {
+          <div class="tabela-rolagem">
+            <table class="tabela" [class.tabela--atualizando]="estado() === 'carregando'"
+                   [attr.aria-busy]="estado() === 'carregando'">
+              <thead>
+                <tr>
+                  <th scope="col">Nome</th>
+                  <th scope="col">Unidade</th>
+                  <th scope="col" class="numero">Custo</th>
+                  <th scope="col" class="acoes"><span class="sr-only">Ações</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (insumo of insumos(); track insumo.id) {
+                  <tr [class.linha--editando]="editando()?.id === insumo.id">
+                    <td>{{ insumo.nome }}</td>
+                    <td>{{ insumo.unidadeMedida }}</td>
+                    <td class="numero">{{ insumo.custo | currency: 'BRL' : 'symbol' : '1.2-2' }}</td>
+                    <td class="acoes">
+                      @if (confirmandoExclusao() === insumo.id) {
+                        <span class="confirmacao">
+                          Excluir?
+                          <button type="button" class="botao-texto botao-texto--perigo"
+                                  [disabled]="excluindo() === insumo.id" (click)="excluir(insumo)">
+                            {{ excluindo() === insumo.id ? 'Excluindo…' : 'Sim, excluir' }}
+                          </button>
+                          <button type="button" class="botao-texto" (click)="desistirDaExclusao()">Não</button>
+                        </span>
+                      } @else {
+                        <button type="button" class="botao-texto" (click)="editar(insumo)"
+                                [attr.aria-label]="'Editar ' + insumo.nome">Editar</button>
+                        <button type="button" class="botao-texto botao-texto--perigo" (click)="pedirExclusao(insumo)"
+                                [attr.aria-label]="'Excluir ' + insumo.nome">Excluir</button>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
 
-  <button type="submit">
-    Adicionar
-  </button>
-</form>
+          <div class="paginacao">
+            <span class="paginacao__info">{{ intervalo() }}</span>
+            <div class="paginacao__botoes">
+              <button type="button" class="botao botao--secundario" [disabled]="pagina() <= 1"
+                      (click)="irParaPagina(pagina() - 1)">Anterior</button>
+              <span>Página {{ pagina() }} de {{ totalPaginas() }}</span>
+              <button type="button" class="botao botao--secundario" [disabled]="pagina() >= totalPaginas()"
+                      (click)="irParaPagina(pagina() + 1)">Próxima</button>
+            </div>
+          </div>
+        }
+      }
+    }
+  </section>
 
-<hr>
+  <section class="painel painel--form" aria-labelledby="titulo-form">
+    <h2 id="titulo-form">{{ editando() ? 'Editar insumo' : 'Novo insumo' }}</h2>
+    @if (editando(); as e) {
+      <p class="editando-info">Alterando "{{ e.nome }}"</p>
+    }
 
-<div *ngIf="loading">Carregando...</div>
+    <form [formGroup]="form" (ngSubmit)="salvar()" novalidate>
+      <div class="campo" [class.campo--invalido]="erroDoCampo('nome')">
+        <label for="nome">Nome</label>
+        <input #campoNome id="nome" type="text" formControlName="nome" maxlength="120" autocomplete="off"
+               [attr.aria-invalid]="!!erroDoCampo('nome')" aria-describedby="erro-nome">
+        <span id="erro-nome" class="campo__erro">{{ erroDoCampo('nome') }}</span>
+      </div>
 
-<table *ngIf="insumos.length > 0">
-  <tr>
-    <th>Nome</th>
-    <th>Unidade</th>
-    <th>Custo</th>
-    <th>Ação</th>
-  </tr>
+      <div class="campo" [class.campo--invalido]="erroDoCampo('unidadeMedida')">
+        <label for="unidade">Unidade de medida</label>
+        <select id="unidade" formControlName="unidadeMedida"
+                [attr.aria-invalid]="!!erroDoCampo('unidadeMedida')" aria-describedby="erro-unidade">
+          <option value="" disabled>Selecione</option>
+          @for (u of unidades; track u.sigla) {
+            <option [value]="u.sigla">{{ u.sigla }} · {{ u.nome }}</option>
+          }
+        </select>
+        <span id="erro-unidade" class="campo__erro">{{ erroDoCampo('unidadeMedida') }}</span>
+      </div>
 
-  <tr *ngFor="let insumo of insumos">
-    <td>{{ insumo.nome }}</td>
-    <td>{{ insumo.unidadeMedida }}</td>
-    <td>{{ insumo.custo }}</td>
-    <td>
-      <button (click)="deletar(insumo.id)">Excluir</button>
-    </td>
-  </tr>
-</table>
+      <div class="campo" [class.campo--invalido]="erroDoCampo('custo')">
+        <label for="custo">Custo unitário</label>
+        <div class="moeda">
+          <span class="moeda__prefixo" aria-hidden="true">R$</span>
+          <input id="custo" type="text" inputmode="decimal" formControlName="custo" placeholder="0,00"
+                 autocomplete="off" [attr.aria-invalid]="!!erroDoCampo('custo')" aria-describedby="erro-custo">
+        </div>
+        <span id="erro-custo" class="campo__erro">{{ erroDoCampo('custo') }}</span>
+      </div>
 
-<div *ngIf="!loading && insumos.length === 0">
-  Nenhum insumo cadastrado
+      @if (erroFormulario()) {
+        <p class="erro-formulario" role="alert">{{ erroFormulario() }}</p>
+      }
+
+      <div class="form-acoes">
+        <button type="submit" class="botao" [disabled]="salvando()">
+          {{ salvando() ? 'Salvando…' : (editando() ? 'Salvar alterações' : 'Cadastrar') }}
+        </button>
+        @if (editando()) {
+          <button type="button" class="botao botao--secundario" [disabled]="salvando()" (click)="cancelarEdicao()">
+            Cancelar
+          </button>
+        }
+      </div>
+    </form>
+  </section>
 </div>

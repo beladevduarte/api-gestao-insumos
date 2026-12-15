@@ -56,6 +56,22 @@ Também encontrei uma diferença de precisão: o modelo declara `Quantidade` com
 - **Exclusão** com confirmação na própria linha, em vez do `confirm()` do navegador.
 - **Visual:** topo, lista e formulário lado a lado (empilhados no celular), uma cor de destaque só e tabela com valores alinhados à direita.
 
+## 2. Migrations sem perder histórico
+
+**O problema.** A migration da empresa (`20260306105255_Inicial`, só `Ordens` e `ItensReceita`) tinha sido renomeada e reescrita como `20260319004338_InitialCreate`, já incluindo `Insumos`. Um banco criado com a original tem `Inicial` no histórico. O EF não encontraria essa migration no código e tentaria rodar `InitialCreate`, que falharia ao criar `Ordens` de novo.
+
+**Como ficou o histórico:**
+1. `20260306105255_Inicial`: restaurada do commit da empresa. O SQL gerado é idêntico; a única mudança é o namespace C#, por causa da renomeação do projeto. O banco identifica a migration pelo `MigrationId`, que não mudou.
+2. `20261215222928_AdicionaInsumos`: cria só o que falta. Tabela `Insumos` (nome com até 100 caracteres e **índice único**, unidade com até 5) e `Quantidade` de `decimal(18,2)` para `decimal(18,4)`, que só aumenta a precisão e corrige a diferença encontrada na tarefa 8.
+
+**Por que o índice único.** A collation padrão do SQL Server não diferencia maiúsculas, então o índice barra "SAL" quando "Sal" já existe, mesmo com duas requisições chegando juntas. Nesse caso o repositório converte o erro do banco em 409, em vez de 500.
+
+**Testado num SQL Server real:**
+- Banco criado só com `Inicial`, com uma ordem e um item gravados: aplicou só `AdicionaInsumos`, os dados ficaram, e uma quantidade de 0,1234 passou a ser gravada inteira.
+- Banco vazio: a API criou tudo na subida.
+
+**Bancos criados com a `InitialCreate` antiga** (só existiram na minha máquina): o script `scripts/ajustar-banco-initialcreate.sql` deixa o esquema igual ao da `AdicionaInsumos` e troca o histórico, sem apagar dados. Ele para sem alterar nada se encontrar dados incompatíveis. Testei num banco com 13 insumos; rodar de novo não faz nada.
+
 ## Tempo gasto
 
 | Tarefa | Tempo |
@@ -66,6 +82,7 @@ Também encontrei uma diferença de precisão: o modelo declara `Quantidade` com
 | 3. Regras e validação | a preencher |
 | 8. Bugs nas ordens de produção | a preencher |
 | 4, 5 e 6. Tela, busca e paginação | a preencher |
+| 2. Migrations | a preencher |
 
 ## Uso de IA
 

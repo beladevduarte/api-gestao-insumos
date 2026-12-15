@@ -95,6 +95,15 @@ dotnet tool install --global dotnet-ef --version 8.*
 dotnet ef database update --project src/OrdensProducao.Api
 ```
 
+### Banco já existente
+
+- **Criado com a migration original (`Inicial`)**: basta subir a API ou rodar `dotnet ef database update`. Só a migration `AdicionaInsumos` é aplicada, e os dados existentes são mantidos.
+- **Criado com a migration antiga `InitialCreate`** (versões de desenvolvimento anteriores): rode uma vez o script abaixo no banco e depois suba a API normalmente.
+
+```bash
+sqlcmd -S SEU_SERVIDOR -d SEU_BANCO -E -C -f 65001 -i scripts/ajustar-banco-initialcreate.sql
+```
+
 ## Testes
 
 Os testes não precisam de SQL Server nem de Docker: os de integração sobem a API em memória com SQLite.

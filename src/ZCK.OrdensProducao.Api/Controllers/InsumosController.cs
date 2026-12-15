@@ -1,88 +1,68 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using ZCK.OrdensProducao.Api.Data;
-using ZCK.OrdensProducao.Api.Models;
+using ZCK.OrdensProducao.Api.Dtos;
+using ZCK.OrdensProducao.Api.Servicos;
 
 namespace ZCK.OrdensProducao.Api.Controllers
 {
-    [ApiController]
     [Route("api/[controller]")]
-    public class InsumosController : ControllerBase
+    public class InsumosController : ApiControllerBase
     {
-        private readonly AppDbContext _context;
+        private readonly InsumoService _servico;
 
-        public InsumosController(AppDbContext context)
+        public InsumosController(InsumoService servico)
         {
-            _context = context;
+            _servico = servico;
         }
 
         // GET: api/insumos
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<Insumo>>> Get()
+        public async Task<ActionResult<IReadOnlyList<InsumoResponse>>> Get()
         {
-            return await _context.Insumos.ToListAsync();
+            return Ok(await _servico.ListarAsync());
         }
 
         // GET: api/insumos/5
-        [HttpGet("{id}")]
-        public async Task<ActionResult<Insumo>> GetById(int id)
+        [HttpGet("{id:int}")]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<ActionResult<InsumoResponse>> GetById(int id)
         {
-            var insumo = await _context.Insumos.FindAsync(id);
-
-            if (insumo == null)
-                return NotFound();
-
-            return insumo;
+            var resultado = await _servico.ObterAsync(id);
+            return resultado.Sucesso ? Ok(resultado.Valor) : Falha(resultado);
         }
 
         // POST: api/insumos
         [HttpPost]
-        public async Task<ActionResult<Insumo>> Post(Insumo insumo)
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        public async Task<ActionResult<InsumoResponse>> Post(InsumoRequest request)
         {
-            // Validação básica
-            if (string.IsNullOrWhiteSpace(insumo.Nome))
-                return BadRequest("Nome é obrigatório");
+            var resultado = await _servico.CriarAsync(request);
+            if (!resultado.Sucesso)
+                return Falha(resultado);
 
-            if (string.IsNullOrWhiteSpace(insumo.UnidadeMedida))
-                return BadRequest("Unidade de medida é obrigatória");
-
-            _context.Insumos.Add(insumo);
-            await _context.SaveChangesAsync();
-
-            return CreatedAtAction(nameof(GetById), new { id = insumo.Id }, insumo);
+            return CreatedAtAction(nameof(GetById), new { id = resultado.Valor!.Id }, resultado.Valor);
         }
 
         // PUT: api/insumos/5
-        [HttpPut("{id}")]
-        public async Task<IActionResult> Put(int id, Insumo insumo)
+        [HttpPut("{id:int}")]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status409Conflict)]
+        public async Task<ActionResult<InsumoResponse>> Put(int id, InsumoRequest request)
         {
-            if (id != insumo.Id)
-                return BadRequest("ID da URL diferente do corpo");
-
-            var existe = await _context.Insumos.AnyAsync(x => x.Id == id);
-            if (!existe)
-                return NotFound();
-
-            _context.Entry(insumo).State = EntityState.Modified;
-
-            await _context.SaveChangesAsync();
-
-            return NoContent();
+            var resultado = await _servico.AtualizarAsync(id, request);
+            return resultado.Sucesso ? Ok(resultado.Valor) : Falha(resultado);
         }
 
         // DELETE: api/insumos/5
-        [HttpDelete("{id}")]
+        [HttpDelete("{id:int}")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> Delete(int id)
         {
-            var insumo = await _context.Insumos.FindAsync(id);
-
-            if (insumo == null)
-                return NotFound();
-
-            _context.Insumos.Remove(insumo);
-            await _context.SaveChangesAsync();
-
-            return NoContent();
+            var resultado = await _servico.ExcluirAsync(id);
+            return resultado.Sucesso ? NoContent() : Falha(resultado);
         }
     }
 }

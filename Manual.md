@@ -61,7 +61,7 @@ export ConnectionStrings__DefaultConnection="Server=localhost;Database=InsumosDb
 ### 2. API
 
 ```bash
-dotnet run --project src/ZCK.OrdensProducao.Api --launch-profile http
+dotnet run --project src/OrdensProducao.Api --launch-profile http
 ```
 
 A documentação interativa fica em http://localhost:5188/swagger. Na subida, a API cria o banco (se não existir) e aplica as migrations pendentes.
@@ -92,7 +92,7 @@ Se preferir não aplicar as migrations na subida (`Database__AplicarMigrationsAo
 
 ```bash
 dotnet tool install --global dotnet-ef --version 8.*
-dotnet ef database update --project src/ZCK.OrdensProducao.Api
+dotnet ef database update --project src/OrdensProducao.Api
 ```
 
 ## Testes
@@ -118,8 +118,8 @@ npx ng test --watch=false
 
 ## Estrutura da Solução
 
-- **Backend** (`src/ZCK.OrdensProducao.Api`): API REST responsável pelo gerenciamento dos dados e persistência no banco SQL Server
-- **Testes do backend** (`tests/ZCK.OrdensProducao.Api.Tests`): xUnit, unitários e de integração
+- **Backend** (`src/OrdensProducao.Api`): API REST responsável pelo gerenciamento dos dados e persistência no banco SQL Server
+- **Testes do backend** (`tests/OrdensProducao.Api.Tests`): xUnit, unitários e de integração
 - **Frontend** (`insumos-front`): interface SPA em Angular consumindo a API
 - **`docker-compose.yml`**: ambiente local completo (banco, API e tela)
 

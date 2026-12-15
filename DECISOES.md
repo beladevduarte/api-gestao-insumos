@@ -4,7 +4,7 @@ Registro das escolhas feitas na branch `evolucao`, na ordem em que as tarefas fo
 
 ## 1. O projeto sobe do zero
 
-- **API movida para `src/ZCK.OrdensProducao.Api`.** Com o `.csproj` na raiz, o SDK compila todo `.cs` abaixo dela, e o projeto de testes acabaria compilado dentro da API. A solution continua na raiz.
+- **API movida para `src/OrdensProducao.Api`.** Com o `.csproj` na raiz, o SDK compila todo `.cs` abaixo dela, e o projeto de testes acabaria compilado dentro da API. A solution continua na raiz.
 - **Connection string fora do código.** O `appsettings.json` não tem mais valor; ele vem de `appsettings.{Ambiente}.json` ou da variável `ConnectionStrings__DefaultConnection`. Fora de Development a API se recusa a subir sem ela, em vez de tentar um servidor que não existe.
 - **Banco criado na subida.** A API chama `Database.Migrate()` ao iniciar (desligável por `Database:AplicarMigrationsAoIniciar`). Escolhi migrations em vez de `EnsureCreated` porque `EnsureCreated` não registra histórico e impediria as migrations seguintes.
 - **Docker Compose.** SQL Server 2022 com healthcheck, API e front (build de produção servido por nginx). O banco fica na porta 14333 do host para não brigar com instalações locais do SQL Server na 1433. A API escuta na 5188 do host, a mesma do `dotnet run`, então a tela usa a mesma URL nos dois modos.
@@ -13,7 +13,9 @@ Registro das escolhas feitas na branch `evolucao`, na ordem em que as tarefas fo
 
 ## 9. Organização do repositório
 
-- `zck.db` (SQLite gerado localmente, não usado pela API) removido; `*.db` e relatórios de cobertura no `.gitignore`.
+- Projeto renomeado para `OrdensProducao.Api` (pastas, `.csproj`, solution e namespaces), sem nome de empresa no código.
+
+- Arquivo `.db` solto na raiz (SQLite gerado localmente, não usado pela API) removido; `*.db` e relatórios de cobertura no `.gitignore`.
 - URL da API no front em `src/environments`, trocada por `fileReplacements` no build de desenvolvimento.
 - Nenhuma senha de produção no repositório. A única senha versionada é a do SQL Server local do `docker-compose`, que pode ser trocada por `MSSQL_SA_PASSWORD`.
 

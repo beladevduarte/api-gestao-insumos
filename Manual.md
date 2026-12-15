@@ -155,6 +155,18 @@ npx ng test --watch=false
 
 O relatório de cobertura sai no console e em `coverage/coverage.cobertura.xml`. A versão do SDK fica fixada no .NET 8 pelo `global.json`.
 
+## Integração contínua
+
+O workflow `.github/workflows/ci.yml` roda a cada push em `main` e `evolucao` e em todo pull request para `main`:
+
+| Job | O que faz | Reprova quando |
+|---|---|---|
+| API | build em Release, testes com cobertura, lista de pacotes vulneráveis | build ou teste falha, cobertura das regras abaixo de 80%, ou a API tem pacote vulnerável |
+| Front | `npm ci`, `npm audit`, testes, build de produção | teste ou build falha, ou um pacote que vai para o navegador tem vulnerabilidade |
+| Docker | sobe banco, API e tela com `docker compose` a partir do zero e testa login, cadastro e CSP | algo não sobe ou não responde como esperado |
+
+O relatório de cobertura fica disponível como artefato da execução.
+
 ## Funcionalidades
 
 - Login (JWT) para as operações de escrita

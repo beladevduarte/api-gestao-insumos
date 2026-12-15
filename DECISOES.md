@@ -92,6 +92,13 @@ Escrevi o script de pentest **antes** de mexer no código e rodei contra o estad
 - **CSP no front:** precisei desligar o CSS crítico inline do build de produção, porque ele usa um `onload` inline que a CSP bloquearia e a página ficaria sem estilo. Conferi isso no navegador com o build de produção.
 - **Dependências:** o `npm audit` e o `dotnet list package --vulnerable` acharam vulnerabilidades conhecidas, inclusive no Angular que vai para o navegador. Subi só versões de patch (EF Core 8.0.5 para 8.0.11, Angular 21.2.5 para 21.2.27). O que sobrou está só nas ferramentas de build e no SQLite dos testes, e está explicado no `PENTEST.md`.
 
+## 12. CI
+
+- **Três jobs:** API, front e Docker. API e front rodam em paralelo; o Docker só roda se os dois passarem, porque é o mais lento.
+- **O CI cobra o mesmo que eu cobro localmente:** os mesmos comandos do Manual, com o limite de 80% de cobertura e a checagem de pacotes vulneráveis reprovando o build. Pacote vulnerável reprova só no que vai para produção (API e dependências do navegador); o resto aparece no log, pelo motivo explicado no `PENTEST.md`.
+- **Job do Docker:** na minha máquina não há Docker, então o CI é onde o `docker compose` roda de verdade. Ele sobe tudo do zero, como alguém que acabou de clonar, e testa login, cadastro e CSP. Esse teste de fumaça eu rodei localmente contra a API e o front sem Docker, inclusive para confirmar que ele reprova quando algo dá errado.
+- **Permissões mínimas** (`contents: read`), e um push novo cancela a execução anterior da mesma branch.
+
 ## Tempo gasto
 
 | Tarefa | Tempo |
@@ -105,6 +112,7 @@ Escrevi o script de pentest **antes** de mexer no código e rodei contra o estad
 | 2. Migrations | a preencher |
 | 7. Testes | a preencher |
 | 11. Segurança e pentest | a preencher |
+| 12. CI | a preencher |
 
 ## Uso de IA
 

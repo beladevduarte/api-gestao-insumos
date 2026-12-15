@@ -1,23 +1,23 @@
 import { TestBed } from '@angular/core/testing';
-import { App } from './app';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 
-describe('App', () => {
-  beforeEach(async () => {
-    await TestBed.configureTestingModule({
-      imports: [App],
-    }).compileComponents();
-  });
+import { AppComponent } from './app';
+import { appConfig } from './app.config';
 
-  it('should create the app', () => {
-    const fixture = TestBed.createComponent(App);
-    const app = fixture.componentInstance;
-    expect(app).toBeTruthy();
-  });
+describe('AppComponent', () => {
+  it('mostra o topo e a tela de insumos', () => {
+    TestBed.configureTestingModule({
+      imports: [AppComponent],
+      providers: [...appConfig.providers, provideHttpClientTesting()],
+    });
 
-  it('should render title', async () => {
-    const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, insumos-front');
+    const fixture = TestBed.createComponent(AppComponent);
+    fixture.detectChanges();
+    const tela = fixture.nativeElement as HTMLElement;
+
+    expect(tela.querySelector('.topo')?.textContent).toContain('Ordens de Produção');
+    expect(tela.querySelector('h1')?.textContent).toContain('Insumos');
+
+    TestBed.inject(HttpTestingController).expectOne((r) => r.url.endsWith('/insumos'));
   });
 });

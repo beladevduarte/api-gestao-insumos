@@ -1,9 +1,13 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using OrdensProducao.Api.Dtos;
+using OrdensProducao.Api.Seguranca;
 using OrdensProducao.Api.Servicos;
 
 namespace OrdensProducao.Api.Controllers
 {
+    // Leitura é aberta; cadastrar, editar e excluir exigem token e têm limite por IP.
     [Route("api/[controller]")]
     public class InsumosController : ApiControllerBase
     {
@@ -35,6 +39,8 @@ namespace OrdensProducao.Api.Controllers
 
         // POST: api/insumos
         [HttpPost]
+        [Authorize]
+        [EnableRateLimiting(ConfiguracaoSeguranca.PoliticaEscrita)]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -49,6 +55,8 @@ namespace OrdensProducao.Api.Controllers
 
         // PUT: api/insumos/5
         [HttpPut("{id:int}")]
+        [Authorize]
+        [EnableRateLimiting(ConfiguracaoSeguranca.PoliticaEscrita)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -60,6 +68,8 @@ namespace OrdensProducao.Api.Controllers
 
         // DELETE: api/insumos/5
         [HttpDelete("{id:int}")]
+        [Authorize]
+        [EnableRateLimiting(ConfiguracaoSeguranca.PoliticaEscrita)]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> Delete(int id)

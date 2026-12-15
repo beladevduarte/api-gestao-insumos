@@ -1,8 +1,11 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using OrdensProducao.Api.Data;
 using OrdensProducao.Api.Dtos;
 using OrdensProducao.Api.Models;
+using OrdensProducao.Api.Seguranca;
 using OrdensProducao.Api.Servicos;
 
 namespace OrdensProducao.Api.Controllers
@@ -39,6 +42,8 @@ namespace OrdensProducao.Api.Controllers
         }
 
         [HttpPost]
+        [Authorize]
+        [EnableRateLimiting(ConfiguracaoSeguranca.PoliticaEscrita)]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public async Task<ActionResult<OrdemProducaoResponse>> CriarOrdem([FromBody] CriarOrdemRequest request)
@@ -65,6 +70,8 @@ namespace OrdensProducao.Api.Controllers
         }
 
         [HttpPut("{id:int}/cancelar")]
+        [Authorize]
+        [EnableRateLimiting(ConfiguracaoSeguranca.PoliticaEscrita)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         public async Task<ActionResult<OrdemProducaoResponse>> CancelarOrdem(int id)

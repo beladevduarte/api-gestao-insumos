@@ -14,7 +14,7 @@ namespace OrdensProducao.Api.Tests.Integracao
 
         public OrdemProducaoApiTests()
         {
-            _client = _factory.CreateClient();
+            _client = _factory.CriarClienteAutenticado();
             _factory.CriarBanco();
         }
 

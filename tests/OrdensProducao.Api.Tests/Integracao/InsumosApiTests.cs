@@ -12,7 +12,7 @@ namespace OrdensProducao.Api.Tests.Integracao
 
         public InsumosApiTests()
         {
-            _client = _factory.CreateClient();
+            _client = _factory.CriarClienteAutenticado();
             _factory.CriarBanco();
         }
 

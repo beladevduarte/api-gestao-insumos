@@ -1,8 +1,25 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi.Models;
 using OrdensProducao.Api.Data;
 using OrdensProducao.Api.Repositorios;
+using OrdensProducao.Api.Seguranca;
 using OrdensProducao.Api.Servicos;
+
+// Gera o hash da senha do usuário sem subir a API. A senha é lida da entrada padrão,
+// para não ficar no histórico do terminal.
+if (args.Length > 0 && args[0] == "--gerar-hash-senha")
+{
+    Console.Error.Write("Senha: ");
+    var senha = Console.ReadLine() ?? string.Empty;
+    if (senha.Length < 8)
+    {
+        Console.Error.WriteLine("A senha precisa ter pelo menos 8 caracteres.");
+        return 1;
+    }
+    Console.WriteLine(LoginService.GerarHash(senha));
+    return 0;
+}
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -38,18 +55,23 @@ builder.Services.AddControllers()
         };
     });
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
-
-// CORS
-builder.Services.AddCors(options =>
+builder.Services.AddSwaggerGen(swagger =>
 {
-    options.AddPolicy("AllowAll", policy =>
+    // Botão "Authorize" no Swagger para colar o token do login
+    var esquema = new OpenApiSecurityScheme
     {
-        policy.AllowAnyOrigin()
-              .AllowAnyMethod()
-              .AllowAnyHeader();
-    });
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        Description = "Token obtido em POST /api/auth/login",
+        Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" }
+    };
+    swagger.AddSecurityDefinition("Bearer", esquema);
+    swagger.AddSecurityRequirement(new OpenApiSecurityRequirement { { esquema, Array.Empty<string>() } });
 });
+
+// JWT, CORS, limite de requisições e tamanho do corpo (Seguranca/ConfiguracaoSeguranca.cs)
+builder.AdicionarSeguranca();
 
 // DbContext
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
@@ -65,6 +87,13 @@ builder.Services.AddScoped<InsumoService>();
 
 var app = builder.Build();
 
+// Fora de desenvolvimento, erro inesperado vira um 500 genérico em ProblemDetails:
+// o detalhe vai para o log, nunca para a resposta.
+if (!app.Environment.IsDevelopment())
+    app.UseExceptionHandler();
+
+app.UsarCabecalhosELimites();
+
 // Cria o banco e aplica as migrations pendentes ao subir
 if (app.Configuration.GetValue("Database:AplicarMigrationsAoIniciar", true))
 {
@@ -79,14 +108,18 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-app.UseCors("AllowAll");
+app.UseCors(ConfiguracaoSeguranca.PoliticaCors);
 
 app.UseHttpsRedirection();
+// O limite vem antes da autenticação, para contar também as tentativas sem token.
+app.UseRateLimiter();
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
 
 app.Run();
+return 0;
 
 // "$.custo" -> "custo"; "", "$" ou "request" -> "body"
 static string NomeDoCampo(string chave)

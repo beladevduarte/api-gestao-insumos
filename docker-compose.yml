@@ -1,0 +1,39 @@
+# Ambiente local de desenvolvimento: SQL Server + API + front.
+# A senha abaixo é só para este ambiente local; pode ser trocada pela variável MSSQL_SA_PASSWORD.
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-Insumos@Dev2026}
+    ports:
+      - "14333:1433"
+    volumes:
+      - sqldata:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q \"SELECT 1\" || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  api:
+    build: ./src/ZCK.OrdensProducao.Api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: "Server=db,1433;Database=InsumosDb;User Id=sa;Password=${MSSQL_SA_PASSWORD:-Insumos@Dev2026};TrustServerCertificate=True;"
+    ports:
+      - "5188:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  front:
+    build: ./insumos-front
+    ports:
+      - "4200:80"
+    depends_on:
+      - api
+
+volumes:
+  sqldata:

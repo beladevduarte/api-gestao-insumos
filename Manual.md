@@ -95,15 +95,31 @@ dotnet tool install --global dotnet-ef --version 8.*
 dotnet ef database update --project src/ZCK.OrdensProducao.Api
 ```
 
+## Testes
+
+Os testes não precisam de SQL Server nem de Docker: os de integração sobem a API em memória com SQLite.
+
+```bash
+# Backend: unitários (regras) e integração (API)
+dotnet test
+
+# Front: serviço, validadores e componente
+cd insumos-front
+npm ci
+npx ng test --watch=false
+```
+
 ## Funcionalidades
 
 - Cadastro de insumos
-- Listagem de insumos
+- Listagem de insumos, com busca por nome e paginação
+- Edição de insumos
 - Exclusão de insumos
 
 ## Estrutura da Solução
 
 - **Backend** (`src/ZCK.OrdensProducao.Api`): API REST responsável pelo gerenciamento dos dados e persistência no banco SQL Server
+- **Testes do backend** (`tests/ZCK.OrdensProducao.Api.Tests`): xUnit, unitários e de integração
 - **Frontend** (`insumos-front`): interface SPA em Angular consumindo a API
 - **`docker-compose.yml`**: ambiente local completo (banco, API e tela)
 

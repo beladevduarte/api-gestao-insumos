@@ -43,6 +43,17 @@ Para o bug 1 aparecer no teste, um interceptor atrasa o `SaveChangesAsync` em 50
 
 Também encontrei uma diferença de precisão: o modelo declara `Quantidade` com 4 casas, mas a tabela foi criada com 2, e uma quantidade como 0,1234 seria gravada como 0,12. Isso é resolvido na migration da tarefa 2.
 
+## 4, 5 e 6. Tela e busca
+
+- **Estado em signals.** O Angular 21 roda sem zone.js, e a tela antiga alterava campos comuns dentro do `subscribe`, então nada redesenhava quando a API respondia. Com signals e `OnPush`, a tela reage sozinha.
+- **Recarga com `switchMap`.** Se a pessoa troca de página ou de busca antes da resposta chegar, a resposta antiga é descartada e não sobrescreve a nova.
+- **Busca:** debounce de 350 ms e `distinctUntilChanged`. Digitar "farinha" gera uma chamada, não sete.
+- **Paginação no servidor:** valores fora da faixa são ajustados em vez de recusados (página < 1 vira 1, tamanho acima de 50 vira 50). Para uma listagem, devolver algo útil é melhor que devolver 400.
+- **Custo digitado no padrão brasileiro.** Campo de texto que aceita `12,50`, `12.50` e `1.234,56`, em vez de `type=number`, que depende do idioma do navegador e não aceita vírgula em todos.
+- **Erros da API no campo certo:** as chaves do `errors` do ProblemDetails (`nome`, `unidadeMedida`, `custo`) são as mesmas do formulário. O 409 vai para o campo nome; o 404 na edição sai do modo edição e avisa que o insumo foi excluído por outra pessoa.
+- **Exclusão** com confirmação na própria linha, em vez do `confirm()` do navegador.
+- **Visual:** topo, lista e formulário lado a lado (empilhados no celular), uma cor de destaque só e tabela com valores alinhados à direita.
+
 ## Tempo gasto
 
 | Tarefa | Tempo |
@@ -52,6 +63,7 @@ Também encontrei uma diferença de precisão: o modelo declara `Quantidade` com
 | 9. Organização do repositório | a preencher |
 | 3. Regras e validação | a preencher |
 | 8. Bugs nas ordens de produção | a preencher |
+| 4, 5 e 6. Tela, busca e paginação | a preencher |
 
 ## Uso de IA
 

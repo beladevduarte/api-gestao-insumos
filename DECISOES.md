@@ -11,12 +11,47 @@ Registro das escolhas feitas na branch `evolucao`, na ordem em que as tarefas fo
 - **Front não abria.** O `main.ts` iniciava o app sem o `appConfig` e sem `provideHttpClient`, então o `InsumoService` não podia ser criado.
 - **Observado e deixado para a tarefa 5:** com o Angular 21 sem zone.js, a lista chega da API (200) mas a tela fica em "Carregando..." até alguma interação.
 
+## 9. Organização do repositório
+
+- `zck.db` (SQLite gerado localmente, não usado pela API) removido; `*.db` e relatórios de cobertura no `.gitignore`.
+- URL da API no front em `src/environments`, trocada por `fileReplacements` no build de desenvolvimento.
+- Nenhuma senha de produção no repositório. A única senha versionada é a do SQL Server local do `docker-compose`, que pode ser trocada por `MSSQL_SA_PASSWORD`.
+
+## 3. Regras e validação
+
+- **Camada:** `InsumoValidador` (formato, função pura) e `InsumoService` (regras que precisam de dados, como nome único), que depende de `IInsumoRepository` e não do `DbContext`. O controller só traduz o `Resultado` para HTTP.
+- **Espaços sobrando:** normalizo em vez de rejeitar (`"  Farinha   de  trigo "` vira `"Farinha de trigo"`), e o tamanho é medido depois disso.
+- **Unidade:** aceita qualquer caixa (`kg`, `ML`) e grava a grafia oficial. Não há ambiguidade porque as seis unidades são diferentes mesmo ignorando a caixa.
+- **Custo:** além de > 0 e 2 casas, limitei a 999.999.999,99 para o valor não estourar a coluna `decimal(18,2)` e virar erro 500.
+- **DTOs:** `InsumoRequest` não tem `Id`. Um `"id": 999` no corpo é ignorado.
+- **Erros:** 400, 404 e 409 em `application/problem+json`. Erros de leitura do JSON (tipo errado, corpo vazio) também saem em português, pelo `InvalidModelStateResponseFactory`.
+
+## 8. Bugs nas ordens de produção
+
+Encontrei lendo o controller e os avisos do compilador (CS4014 e CS8602). Para cada um escrevi um teste de integração e confirmei que ele **falhava no código original** antes de corrigir.
+
+| # | O que acontecia | Correção | Teste |
+|---|---|---|---|
+| 1 | `SaveChangesAsync()` sem `await`: a resposta saía antes de gravar, com `id = 0`, e o contexto podia ser descartado no meio da gravação. | `await`. | `Criar_ordem_grava_antes_de_responder` |
+| 2 | Cancelar um id inexistente dava `NullReferenceException` (500). | 404 em ProblemDetails. | `Cancelar_ordem_inexistente_responde_404` |
+| 3 | O POST recebia a entidade: o cliente escolhia `Id` e `Status` (criava ordem já "Cancelada"). | DTO `CriarOrdemRequest`; status sempre "Pendente". | `Criar_ordem_ignora_id_e_status_enviados_pelo_cliente` |
+| 4 | Listagem N+1: uma consulta de itens para cada ordem (6 consultas para 5 ordens). | `Include(o => o.Itens)`. | `Listar_ordens_nao_faz_uma_consulta_por_ordem` |
+| 5 | A mesma ordem podia ser cancelada várias vezes. | 409 se já estiver cancelada. | `Cancelar_ordem_ja_cancelada_responde_409` |
+| 6 | Nenhuma validação: descrição vazia e quantidade negativa eram aceitas. | `OrdemProducaoValidador` com erros por campo. | `Criar_ordem_invalida_responde_400_com_erros_por_campo` |
+
+Para o bug 1 aparecer no teste, um interceptor atrasa o `SaveChangesAsync` em 50 ms. O SQLite em memória responde na hora e esconderia o problema, que no SQL Server de verdade aparece por causa da latência de rede. Os testes 4 e 5 gravam os dados direto no banco, para não dependerem do POST (que tinha o bug 1).
+
+Também encontrei uma diferença de precisão: o modelo declara `Quantidade` com 4 casas, mas a tabela foi criada com 2, e uma quantidade como 0,1234 seria gravada como 0,12. Isso é resolvido na migration da tarefa 2.
+
 ## Tempo gasto
 
 | Tarefa | Tempo |
 |---|---|
 | Exploração do projeto | a preencher |
 | 1. Projeto sobe do zero | a preencher |
+| 9. Organização do repositório | a preencher |
+| 3. Regras e validação | a preencher |
+| 8. Bugs nas ordens de produção | a preencher |
 
 ## Uso de IA
 

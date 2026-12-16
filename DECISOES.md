@@ -47,4 +47,4 @@ Para cada bug, escrevi primeiro um teste que **falhava no código original**.
 
 ## Uso de IA
 
-Usei o Claude Code (Anthropic) em todas as tarefas: exploração do repositório, código, testes, pentest, CI, documentação e verificações. A ordem, o escopo e as decisões de produto foram meus. Revisei cada mudança antes do commit.
+Usei o Claude Code como assistente de programação: na exploração do repositório, na escrita de código, testes, script de pentest, CI e documentação, e para rodar verificações. A ordem das tarefas, o escopo e as decisões de produto foram meus, e revisei cada mudança antes do commit.

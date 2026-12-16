@@ -24,14 +24,14 @@ Ordem de trabalho: 1, 9, 3, 8, 4, 5, 6, 2, 7, 11, 12, 10, com os testes escritos
 
 Para cada bug, escrevi primeiro um teste que **falhava no código original**.
 
-| # | O que acontecia | Correção |
-|---|---|---|
-| 1 | `SaveChangesAsync()` sem `await`: respondia antes de gravar, com `id = 0` | `await` |
-| 2 | Cancelar um id inexistente dava `NullReferenceException` (500) | 404 |
-| 3 | O POST recebia a entidade, e o cliente escolhia `Id` e `Status` | DTO; status sempre "Pendente" |
-| 4 | N+1: 6 consultas para listar 5 ordens | `Include(o => o.Itens)` |
-| 5 | A mesma ordem podia ser cancelada várias vezes | 409 |
-| 6 | Descrição vazia e quantidade negativa eram aceitas | Validação com erros por campo |
+| # | O que acontecia | Como encontrei | Correção |
+|---|---|---|---|
+| 1 | `SaveChangesAsync()` sem `await`: respondia antes de gravar, com `id = 0` | Aviso CS4014 no build | `await` |
+| 2 | Cancelar um id inexistente dava `NullReferenceException` (500) | Leitura: `FirstOrDefault` usado sem checar nulo | 404 |
+| 3 | O POST recebia a entidade, e o cliente escolhia `Id` e `Status` | Leitura: `[FromBody] OrdemProducao` | DTO; status sempre "Pendente" |
+| 4 | N+1: 6 consultas para listar 5 ordens | Consulta por ordem no `foreach`; contei com um interceptor do EF | `Include(o => o.Itens)` |
+| 5 | A mesma ordem podia ser cancelada várias vezes | Leitura: nenhum teste do status atual | 409 |
+| 6 | Descrição vazia e quantidade negativa eram aceitas | POST de teste com dados inválidos | Validação com erros por campo |
 
 ## O que ficou de fora
 

@@ -1,1 +1,318 @@
-/* You can add global styles to this file, and also import other style files */
+:root {
+  --fundo: #f3f4f6;
+  --superficie: #ffffff;
+  --borda: #d6d9de;
+  --borda-forte: #b9bec6;
+  --texto: #1d2127;
+  --texto-suave: #5a626d;
+  --destaque: #0e5a73;
+  --destaque-escuro: #0a4659;
+  --destaque-fundo: #eaf3f6;
+  --perigo: #b42318;
+  --perigo-fundo: #fdf1f0;
+  --sucesso: #1d6b3a;
+  --sucesso-fundo: #eef7f1;
+  --raio: 4px;
+
+  font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--texto);
+  background: var(--fundo);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+/* Topo */
+.topo {
+  background: #1f2a33;
+  color: #e7ecef;
+}
+
+.topo__conteudo {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 24px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+
+.topo__sistema {
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+
+.topo__nav {
+  display: flex;
+  height: 100%;
+}
+
+.topo__link {
+  display: flex;
+  align-items: center;
+  padding: 0 4px;
+  color: #c3ccd3;
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+}
+
+.topo__link--ativo {
+  color: #ffffff;
+  border-bottom-color: #7fb8cc;
+}
+
+.topo__sessao {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.topo__usuario {
+  color: #c3ccd3;
+}
+
+.topo__sair {
+  background: none;
+  border: 1px solid #4a5a66;
+  border-radius: var(--raio);
+  color: #e7ecef;
+  font: inherit;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+
+.topo__sair:hover {
+  border-color: #7fb8cc;
+}
+
+.conteudo {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+/* Blocos */
+.painel {
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  padding: 16px;
+}
+
+.aviso {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  border: 1px solid #b7d7c2;
+  border-left: 3px solid var(--sucesso);
+  background: var(--sucesso-fundo);
+  color: var(--sucesso);
+  border-radius: var(--raio);
+}
+
+.aviso--erro {
+  border-color: #f0c4bf;
+  border-left-color: var(--perigo);
+  background: var(--perigo-fundo);
+  color: var(--perigo);
+}
+
+.estado {
+  padding: 32px 12px;
+  text-align: center;
+  color: var(--texto-suave);
+  border-top: 1px solid var(--borda);
+}
+
+.estado--erro {
+  color: var(--perigo);
+}
+
+.estado--erro p {
+  margin: 0 0 12px;
+}
+
+/* Formulário */
+.campo {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 12px;
+}
+
+label {
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+input,
+select {
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  font: inherit;
+  color: inherit;
+  background: var(--superficie);
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--raio);
+}
+
+input:focus,
+select:focus,
+button:focus-visible {
+  outline: 2px solid var(--destaque);
+  outline-offset: 1px;
+}
+
+.campo--invalido input,
+.campo--invalido select {
+  border-color: var(--perigo);
+}
+
+.campo__erro {
+  min-height: 18px;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--perigo);
+}
+
+.moeda {
+  display: flex;
+}
+
+.moeda__prefixo {
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  border: 1px solid var(--borda-forte);
+  border-right: 0;
+  border-radius: var(--raio) 0 0 var(--raio);
+  background: var(--fundo);
+  color: var(--texto-suave);
+}
+
+.moeda input {
+  border-radius: 0 var(--raio) var(--raio) 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Botões */
+.botao {
+  height: 34px;
+  padding: 0 14px;
+  font: inherit;
+  font-weight: 600;
+  color: #ffffff;
+  background: var(--destaque);
+  border: 1px solid var(--destaque);
+  border-radius: var(--raio);
+  cursor: pointer;
+}
+
+.botao:hover:not(:disabled) {
+  background: var(--destaque-escuro);
+}
+
+.botao--secundario {
+  color: var(--texto);
+  background: var(--superficie);
+  border-color: var(--borda-forte);
+  font-weight: 400;
+}
+
+.botao--secundario:hover:not(:disabled) {
+  background: var(--fundo);
+}
+
+.botao:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.botao-texto {
+  padding: 2px 6px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--destaque);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.botao-texto:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.botao-texto--perigo {
+  color: var(--perigo);
+}
+
+/* Tabela */
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.tabela th {
+  padding: 8px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  color: var(--texto-suave);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  border-top: 1px solid var(--borda);
+  border-bottom: 1px solid var(--borda);
+  background: #f8f9fa;
+}
+
+.tabela td {
+  padding: 8px 10px;
+  border-bottom: 1px solid #eceef1;
+}
+
+.tabela tbody tr:hover td {
+  background: #fafbfc;
+}
+
+.numero {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .conteudo,
+  .topo__conteudo {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+
+  .tabela th,
+  .tabela td {
+    padding: 8px 6px;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

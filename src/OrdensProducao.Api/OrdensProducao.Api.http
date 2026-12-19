@@ -1,0 +1,11 @@
+@host = http://localhost:5188
+
+GET {{host}}/api/insumos
+Accept: application/json
+
+###
+
+GET {{host}}/api/ordemproducao
+Accept: application/json
+
+###

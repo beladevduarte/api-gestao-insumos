@@ -1,0 +1,34 @@
+<section class="painel entrar">
+  <h1>Entrar</h1>
+  <p class="entrar__descricao">Use seu usuário para cadastrar e manter os insumos.</p>
+
+  @if (expirou) {
+    <div class="aviso" role="status">
+      <span>Sua sessão terminou. Entre de novo para continuar.</span>
+    </div>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="entrar()" novalidate>
+    <div class="campo" [class.campo--invalido]="campoVazio('usuario')">
+      <label for="usuario">Usuário</label>
+      <input id="usuario" type="text" formControlName="usuario" autocomplete="username"
+             [attr.aria-invalid]="campoVazio('usuario')" aria-describedby="erro-usuario">
+      <span id="erro-usuario" class="campo__erro">{{ campoVazio('usuario') ? 'Informe o usuário.' : '' }}</span>
+    </div>
+
+    <div class="campo" [class.campo--invalido]="campoVazio('senha')">
+      <label for="senha">Senha</label>
+      <input id="senha" type="password" formControlName="senha" autocomplete="current-password"
+             [attr.aria-invalid]="campoVazio('senha')" aria-describedby="erro-senha">
+      <span id="erro-senha" class="campo__erro">{{ campoVazio('senha') ? 'Informe a senha.' : '' }}</span>
+    </div>
+
+    @if (erro()) {
+      <p class="entrar__erro" role="alert">{{ erro() }}</p>
+    }
+
+    <button type="submit" class="botao entrar__botao" [disabled]="entrando()">
+      {{ entrando() ? 'Entrando…' : 'Entrar' }}
+    </button>
+  </form>
+</section>

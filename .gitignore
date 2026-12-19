@@ -6,6 +6,16 @@
 # dotenv files
 .env
 
+# Bancos locais (SQLite usado em testes ou gerado por engano)
+*.db
+*.db-shm
+*.db-wal
+
+# Relatórios de cobertura de testes
+TestResults/
+coverage/
+coveragereport/
+
 # User-specific files
 *.rsuser
 *.suo

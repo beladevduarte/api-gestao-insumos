@@ -1,9 +1,123 @@
-input {
-  margin: 5px;
-  padding: 5px;
+.cabecalho {
+  margin-bottom: 20px;
 }
 
-button {
-  margin: 5px;
-  padding: 5px 10px;
+.cabecalho h1 {
+  margin: 0 0 4px;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.cabecalho p {
+  margin: 0;
+  color: var(--texto-suave);
+}
+
+.grade {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 20px;
+  align-items: start;
+}
+
+.painel--form {
+  position: sticky;
+  top: 20px;
+}
+
+.painel--form h2 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.editando-info {
+  margin: 0 0 12px;
+  color: var(--texto-suave);
+  font-size: 13px;
+}
+
+.barra {
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+  margin-bottom: 12px;
+}
+
+.campo--busca {
+  flex: 1;
+  margin-bottom: 0;
+}
+
+.campo--tamanho {
+  width: 100px;
+  margin-bottom: 0;
+}
+
+.busca {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.tabela-rolagem {
+  overflow-x: auto;
+}
+
+.tabela--atualizando {
+  opacity: 0.55;
+}
+
+.linha--editando td {
+  background: var(--destaque-fundo);
+}
+
+.acoes {
+  width: 1%;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.confirmacao {
+  color: var(--perigo);
+  font-size: 13px;
+}
+
+.paginacao {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--texto-suave);
+}
+
+.paginacao__botoes {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.form-acoes {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.erro-formulario {
+  margin: 0 0 12px;
+  color: var(--perigo);
+  font-size: 13px;
+}
+
+@media (max-width: 860px) {
+  .grade {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .painel--form {
+    position: static;
+    order: -1;
+  }
 }

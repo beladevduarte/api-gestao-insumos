@@ -1,0 +1,31 @@
+.entrar {
+  max-width: 360px;
+  margin: 48px auto 0;
+}
+
+.entrar h1 {
+  margin: 0 0 4px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.entrar__descricao {
+  margin: 0 0 16px;
+  color: var(--texto-suave);
+}
+
+.entrar__erro {
+  margin: 0 0 12px;
+  color: var(--perigo);
+  font-size: 13px;
+}
+
+.entrar__botao {
+  width: 100%;
+}
+
+@media (max-width: 480px) {
+  .entrar {
+    margin-top: 16px;
+  }
+}

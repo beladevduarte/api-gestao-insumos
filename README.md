@@ -1,6 +1,36 @@
 # Gestão de Insumos e Ordens de Produção
 
+[![CI](https://github.com/beladevduarte/api-gestao-insumos/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/beladevduarte/api-gestao-insumos/actions/workflows/ci.yml)
+
 API em .NET 8 com Entity Framework Core e SQL Server, e tela em Angular, para cadastrar insumos (matérias-primas) e gerenciar ordens de produção.
+
+Foi um desafio técnico: recebi o sistema com bugs, regras só na interface, sem testes e sem proteção, e em 2 dias deixei pronto para ir a produção. Cada bug ganhou primeiro um teste que falhava no código original.
+
+**Stack:** C# / .NET 8 · ASP.NET Core · EF Core · SQL Server · Angular 21 · xUnit · Docker · GitHub Actions
+
+## O resultado
+
+| | Como recebi | Como entreguei |
+|---|---|---|
+| Regras de negócio | Só na tela | No servidor, com erros em ProblemDetails, em português |
+| Testes | Nenhum | 170 (123 na API, 47 no front), com 100% da camada de regras coberta e o build reprovando abaixo de 80% |
+| Segurança | Escrita aberta, CORS `*` | JWT nas escritas, limite de requisições, CORS restrito e CSP |
+| Teste de invasão | 13 vulnerabilidades em 23 ataques | 0 vulneráveis, com as saídas de antes e depois no repositório |
+| Dependências vulneráveis | 5 na API e 6 no código do navegador | 0 nos dois |
+| Como rodava | Só na máquina de quem fez | Docker Compose e CI com três jobs: API, front e imagem |
+
+## Bugs encontrados nas ordens de produção
+
+| O que acontecia | Correção |
+|---|---|
+| `SaveChangesAsync()` sem `await`: respondia antes de gravar, com `id = 0` | `await` |
+| Cancelar um id inexistente dava erro 500 | 404 |
+| O cliente escolhia `Id` e `Status` ao criar uma ordem | DTO; status sempre "Pendente" |
+| N+1: 6 consultas para listar 5 ordens | `Include` |
+| A mesma ordem podia ser cancelada várias vezes | 409 |
+| Descrição vazia e quantidade negativa eram aceitas | Validação com erro por campo |
+
+Como cada um foi encontrado está no [DECISOES.md](DECISOES.md).
 
 ## Rodar
 

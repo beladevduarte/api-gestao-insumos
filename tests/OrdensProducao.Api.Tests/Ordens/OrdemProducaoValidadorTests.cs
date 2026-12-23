@@ -84,6 +84,21 @@ namespace OrdensProducao.Api.Tests.Ordens
             Assert.Equal("A quantidade deve ter no máximo 4 casas decimais.", Assert.Single(erros["itens[0].quantidade"]));
         }
 
+        // Acima do que cabe na coluna decimal(18,4), o SQL Server recusava com erro 500.
+        [Fact]
+        public void Quantidade_acima_do_maximo_e_invalida()
+        {
+            var erros = OrdemProducaoValidador.Validar(new CriarOrdemRequest("Pão", new() { Item(quantidade: 1_000_000_000m) }));
+
+            Assert.Equal("A quantidade deve ser no máximo 999.999.999,9999.", Assert.Single(erros["itens[0].quantidade"]));
+        }
+
+        [Fact]
+        public void Quantidade_no_maximo_e_valida()
+        {
+            Assert.Empty(OrdemProducaoValidador.Validar(new CriarOrdemRequest("Pão", new() { Item(quantidade: 999_999_999.9999m) })));
+        }
+
         [Fact]
         public void Erro_aponta_o_indice_do_item_certo()
         {

@@ -74,7 +74,11 @@ dotnet run --project src/OrdensProducao.Api --launch-profile http
 
 A documentação interativa fica em http://localhost:5188/swagger. Na subida, a API cria o banco (se não existir) e aplica as migrations pendentes.
 
+A API ocupa este terminal enquanto estiver no ar; `Ctrl+C` encerra.
+
 ### 3. Tela
+
+Abra **outro terminal** na raiz do repositório:
 
 ```bash
 cd insumos-front

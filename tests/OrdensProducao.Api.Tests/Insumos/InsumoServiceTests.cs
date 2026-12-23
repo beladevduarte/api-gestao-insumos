@@ -219,5 +219,17 @@ namespace OrdensProducao.Api.Tests.Insumos
             Assert.Empty(pagina.Itens);
             Assert.Equal(1, pagina.Total);
         }
+
+        // (pagina - 1) * tamanho estourava o int e ficava negativo: o SQL Server recusava com erro 500.
+        [Fact]
+        public async Task Listar_pagina_gigante_vem_vazia_com_o_total()
+        {
+            _repositorio.Com(Novo("Sal"));
+
+            var pagina = await _servico.ListarAsync(null, int.MaxValue, 10);
+
+            Assert.Empty(pagina.Itens);
+            Assert.Equal(1, pagina.Total);
+        }
     }
 }

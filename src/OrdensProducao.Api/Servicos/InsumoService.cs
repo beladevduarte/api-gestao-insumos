@@ -25,7 +25,10 @@ namespace OrdensProducao.Api.Servicos
             pagina = Math.Max(pagina, 1);
             tamanho = tamanho < 1 ? TamanhoPadrao : Math.Min(tamanho, TamanhoMaximo);
 
-            var (itens, total) = await _repositorio.BuscarAsync(busca, (pagina - 1) * tamanho, tamanho);
+            // Conta em long: com uma página muito alta, o int estouraria e ficaria negativo.
+            var pular = (int)Math.Min((pagina - 1L) * tamanho, int.MaxValue);
+
+            var (itens, total) = await _repositorio.BuscarAsync(busca, pular, tamanho);
             return new PaginaResponse<InsumoResponse>(itens.Select(ParaResponse).ToList(), total, pagina, tamanho);
         }
 

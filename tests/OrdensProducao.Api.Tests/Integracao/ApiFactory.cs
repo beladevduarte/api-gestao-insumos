@@ -34,6 +34,9 @@ namespace OrdensProducao.Api.Tests.Integracao
 
         public ContadorDeConsultas Consultas { get; } = new();
 
+        // Aponta para um banco que não abre, como numa queda.
+        public bool SemBanco { get; init; }
+
         // Permite trocar um serviço da API por outro só naquele teste.
         public Action<IServiceCollection>? TrocarServicos { get; init; }
 
@@ -48,6 +51,7 @@ namespace OrdensProducao.Api.Tests.Integracao
             // Os testes comuns fazem muitas escritas seguidas; os de limite configuram o próprio valor.
             builder.UseSetting("RateLimit:LoginPorMinuto", "1000");
             builder.UseSetting("RateLimit:EscritasPorMinuto", "1000");
+            builder.UseSetting("RateLimit:RequisicoesPorMinuto", "1000");
             foreach (var (chave, valor) in _configuracoes)
                 builder.UseSetting(chave, valor);
 
@@ -55,6 +59,13 @@ namespace OrdensProducao.Api.Tests.Integracao
             {
                 TrocarServicos?.Invoke(services);
                 services.RemoveAll<DbContextOptions<AppDbContext>>();
+
+                if (SemBanco)
+                {
+                    services.AddDbContext<AppDbContext>(options =>
+                        options.UseSqlite("DataSource=pasta-que-nao-existe/banco.db;Mode=ReadOnly"));
+                    return;
+                }
 
                 _conexao.Open();
                 services.AddDbContext<AppDbContext>(options => options

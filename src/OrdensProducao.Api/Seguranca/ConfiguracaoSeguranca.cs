@@ -1,5 +1,6 @@
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.IdentityModel.Tokens;
 
@@ -59,13 +60,30 @@ namespace OrdensProducao.Api.Seguranca
             builder.Services.AddCors(options => options.AddPolicy(PoliticaCors, policy => policy
                 .WithOrigins(origens)
                 .WithMethods("GET", "POST", "PUT", "DELETE")
-                .WithHeaders("Content-Type", "Authorization")));
+                .WithHeaders("Content-Type", "Authorization", "If-Match")
+                .WithExposedHeaders("ETag", "Location", "Retry-After")));
+
+            // Atrás de um proxy, o IP da conexão é o do proxy e todo mundo dividiria o mesmo limite.
+            // X-Forwarded-For só vale se vier de uma rede listada; senão, bastaria inventar o cabeçalho.
+            var proxies = configuracao.GetSection("Proxy:RedesConfiaveis").Get<string[]>() ?? Array.Empty<string>();
+            builder.Services.Configure<ForwardedHeadersOptions>(options =>
+            {
+                options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+                foreach (var rede in proxies.Select(System.Net.IPNetwork.Parse))
+                    options.KnownNetworks.Add(new Microsoft.AspNetCore.HttpOverrides.IPNetwork(rede.BaseAddress, rede.PrefixLength));
+            });
 
             // Limite de requisições por IP
             var loginPorMinuto = configuracao.GetValue("RateLimit:LoginPorMinuto", 5);
             var escritasPorMinuto = configuracao.GetValue("RateLimit:EscritasPorMinuto", 30);
+            var requisicoesPorMinuto = configuracao.GetValue("RateLimit:RequisicoesPorMinuto", 300);
             builder.Services.AddRateLimiter(options =>
             {
+                // Teto geral, que cobre também a leitura aberta. Login e escrita têm limites menores.
+                options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(contexto =>
+                    contexto.Request.Path.StartsWithSegments("/health")
+                        ? RateLimitPartition.GetNoLimiter("health")
+                        : PorIp(contexto, requisicoesPorMinuto));
                 options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
                 options.OnRejected = async (contexto, _) =>
                 {

@@ -101,6 +101,9 @@ Acesse http://localhost:4200.
 | `Auth__MinutosDeValidade` | variável de ambiente ou appsettings | `60` |
 | `Cors__OrigensPermitidas__0` | variável de ambiente ou appsettings | `http://localhost:4200` |
 | `RateLimit__LoginPorMinuto` / `RateLimit__EscritasPorMinuto` | variável de ambiente ou appsettings | `5` / `30` por IP |
+| `RateLimit__RequisicoesPorMinuto` | variável de ambiente ou appsettings | `300` por IP, somando leitura e escrita |
+| `Proxy__RedesConfiaveis__0` | variável de ambiente ou appsettings | vazio. Atrás de proxy, a rede dele (ex.: `10.0.0.0/8`), para o limite usar o IP do cliente |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | variável de ambiente | vazio (desligado). Endereço do coletor OpenTelemetry que recebe rastros e métricas |
 
 As senhas e a chave que aparecem no `docker-compose.yml` e no `appsettings.Development.json` valem só para o ambiente local. Em produção, connection string, usuário, hash da senha e chave JWT vêm sempre de variável de ambiente.
 
@@ -122,9 +125,32 @@ A chave JWT pode ser qualquer texto aleatório com 32 caracteres ou mais, por ex
 
 O teste de invasão, o que foi corrigido e os riscos aceitos estão no [PENTEST.md](PENTEST.md).
 
+### Verificação de saúde
+
+| Endereço | Responde 200 quando |
+|---|---|
+| `/health/live` | a API está de pé (não consulta o banco) |
+| `/health/ready` | a API está de pé e o banco responde; senão, 503 |
+
+### Edição simultânea
+
+Consultar, cadastrar ou editar um insumo devolve o cabeçalho `ETag` com a versão dele (também em `versao`, no corpo). Quem envia esse valor em `If-Match` no `PUT` ou no `DELETE` recebe 412 se outra pessoa alterou o insumo antes, e nada é gravado. O cabeçalho é opcional; a tela sempre envia.
+
+A versão é um número que a API soma a cada alteração, e não um `rowversion`, para funcionar igual no SQL Server e no SQLite dos testes. Em troca, um `UPDATE` feito direto no banco não sobe a versão.
+
+### Listagens
+
+`GET /api/insumos` e `GET /api/ordemproducao` respondem `{ itens, total, pagina, tamanho }`, com no máximo 50 por página. A listagem de ordens devolvia antes um array com todas elas.
+
 ### Aplicar migrations manualmente (opcional)
 
-Se preferir não aplicar as migrations na subida (`Database__AplicarMigrationsAoIniciar=false`):
+Com mais de uma instância da API, desligue as migrations na subida (`Database__AplicarMigrationsAoIniciar=false`) e aplique-as uma vez por deploy, com a mesma configuração da API. O comando atualiza o banco e sai:
+
+```bash
+dotnet OrdensProducao.Api.dll --aplicar-migrations
+```
+
+Em desenvolvimento, também dá para usar o `dotnet ef`:
 
 ```bash
 dotnet tool install --global dotnet-ef --version 8.*
@@ -142,7 +168,7 @@ sqlcmd -S SEU_SERVIDOR -d SEU_BANCO -E -C -f 65001 -i scripts/ajustar-banco-init
 
 ## Testes
 
-Os testes não precisam de SQL Server nem de Docker: os de integração sobem a API em memória com SQLite.
+Os testes não precisam de SQL Server nem de Docker: os de integração sobem a API em memória com SQLite. Um grupo à parte usa um SQL Server de verdade, quando informado.
 
 ```bash
 # Backend: unitários (regras) e integração (API)
@@ -150,6 +176,10 @@ dotnet test
 
 # Backend com relatório de cobertura da camada de regras (falha se ficar abaixo de 80%)
 dotnet test -p:CollectCoverage=true
+
+# Backend incluindo os testes contra SQL Server (concorrência e migrations).
+# Sem a variável, eles aparecem como ignorados. Cada execução cria e apaga o próprio banco.
+TESTES_SQLSERVER="Server=localhost,14333;User Id=sa;Password=Insumos@Dev2026;TrustServerCertificate=True" dotnet test
 
 # Front: serviço, validadores e componente
 cd insumos-front
@@ -165,7 +195,7 @@ O workflow `.github/workflows/ci.yml` roda a cada push em `main` e `evolucao` e 
 
 | Job | O que faz | Reprova quando |
 |---|---|---|
-| API | build em Release, testes com cobertura, lista de pacotes vulneráveis | build ou teste falha, cobertura das regras abaixo de 80%, ou a API tem pacote vulnerável |
+| API | build em Release, testes com cobertura (também contra um SQL Server), lista de pacotes vulneráveis | build ou teste falha, cobertura das regras abaixo de 80%, ou a API tem pacote vulnerável |
 | Front | `npm ci`, `npm audit`, testes, build de produção | teste ou build falha, ou um pacote que vai para o navegador tem vulnerabilidade |
 | Docker | sobe banco, API e tela com `docker compose` a partir do zero e testa login, cadastro e CSP | algo não sobe ou não responde como esperado |
 

@@ -13,7 +13,7 @@ Foi um desafio técnico em duas etapas. Recebi o módulo de ordens de produção
 | | Antes da segunda etapa | Depois |
 |---|---|---|
 | Regras de negócio | A API só conferia se nome e unidade estavam preenchidos | No servidor, com erros em ProblemDetails, em português |
-| Testes | Só os arquivos iniciais do Angular, que não compilavam | 173 (126 na API, 47 no front), com 100% da camada de regras coberta e o build reprovando abaixo de 80% |
+| Testes | Só os arquivos iniciais do Angular, que não compilavam | 215 (166 na API, 6 deles contra um SQL Server real, e 49 no front), com 100% da camada de regras coberta e o build reprovando abaixo de 80% |
 | Segurança | Escrita aberta, CORS `*` | JWT nas escritas, limite de requisições, CORS restrito e CSP |
 | Teste de invasão | 13 de 23 testes reprovados (3 deles por ainda não existir login) | 0 reprovados, com as saídas de antes e depois no repositório |
 | Dependências vulneráveis | 5 na API e 6 no código do navegador | 0 nos dois |

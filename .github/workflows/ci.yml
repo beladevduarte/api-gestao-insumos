@@ -19,6 +19,23 @@ jobs:
     name: API (build, testes, cobertura e pacotes)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # SQL Server só para esta execução: os testes de concorrência e de migrations usam o banco de verdade.
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: Testes@CI2026
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P Testes@CI2026 -Q 'SELECT 1'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
+          --health-start-period 20s
+    env:
+      TESTES_SQLSERVER: Server=localhost;User Id=sa;Password=Testes@CI2026;TrustServerCertificate=True
     steps:
       - uses: actions/checkout@v4
 
@@ -33,7 +50,7 @@ jobs:
       - name: Compilar
         run: dotnet build OrdensProducao.sln -c Release --no-restore
 
-      # Unitários e integração. O build falha se a cobertura das regras ficar abaixo de 80%.
+      # Unitários, integração em memória e integração com SQL Server. O build falha se a cobertura das regras ficar abaixo de 80%.
       - name: Testes com cobertura
         run: dotnet test OrdensProducao.sln -c Release --no-build -p:CollectCoverage=true
 
@@ -101,7 +118,7 @@ jobs:
       - name: Esperar a API (cria o banco e aplica as migrations)
         run: |
           for i in $(seq 1 60); do
-            if curl -fs http://localhost:5188/api/insumos > /dev/null; then echo "API no ar"; exit 0; fi
+            if curl -fs http://localhost:5188/health/ready > /dev/null; then echo "API no ar"; exit 0; fi
             sleep 5
           done
           echo "::error::A API não respondeu em 5 minutos."

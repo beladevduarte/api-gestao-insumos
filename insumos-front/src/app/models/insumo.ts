@@ -3,6 +3,8 @@ export interface Insumo {
   nome: string;
   unidadeMedida: string;
   custo: number;
+  // Sobe a cada alteração; volta para a API em If-Match.
+  versao: number;
 }
 
 // O que a API aceita no cadastro e na edição: sem id.

@@ -23,11 +23,16 @@ export class InsumoService {
     return this.http.post<Insumo>(this.apiUrl, insumo);
   }
 
-  atualizar(id: number, insumo: InsumoRequest): Observable<Insumo> {
-    return this.http.put<Insumo>(`${this.apiUrl}/${id}`, insumo);
+  // A versão é a que a pessoa está vendo: se outra alterou antes, a API responde 412 e não grava.
+  atualizar(id: number, versao: number, insumo: InsumoRequest): Observable<Insumo> {
+    return this.http.put<Insumo>(`${this.apiUrl}/${id}`, insumo, { headers: this.seVersao(versao) });
   }
 
-  excluir(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/${id}`);
+  excluir(id: number, versao: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/${id}`, { headers: this.seVersao(versao) });
+  }
+
+  private seVersao(versao: number): Record<string, string> {
+    return { 'If-Match': `"${versao}"` };
   }
 }

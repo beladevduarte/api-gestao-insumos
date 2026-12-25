@@ -10,8 +10,8 @@ describe('InsumosComponent', () => {
   let component: InsumosComponent;
   let http: HttpTestingController;
 
-  const farinha: Insumo = { id: 1, nome: 'Farinha', unidadeMedida: 'Kg', custo: 1234.56 };
-  const sal: Insumo = { id: 2, nome: 'Sal', unidadeMedida: 'Kg', custo: 2.1 };
+  const farinha: Insumo = { id: 1, nome: 'Farinha', unidadeMedida: 'Kg', custo: 1234.56, versao: 4 };
+  const sal: Insumo = { id: 2, nome: 'Sal', unidadeMedida: 'Kg', custo: 2.1, versao: 1 };
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -104,7 +104,7 @@ describe('InsumosComponent', () => {
     fixture.detectChanges();
     expect(texto()).toContain('"Açúcar mascavo" cadastrado.');
     expect(botao.disabled).toBe(false);
-    responderLista([{ id: 3, nome: 'Açúcar mascavo', unidadeMedida: 'Kg', custo: 1234.56 }]);
+    responderLista([{ id: 3, nome: 'Açúcar mascavo', unidadeMedida: 'Kg', custo: 1234.56, versao: 1 }]);
   });
 
   it('mostra o erro de validação da API no campo certo', () => {
@@ -147,6 +147,7 @@ describe('InsumosComponent', () => {
     clicarSalvar();
     const put = http.expectOne((r) => r.method === 'PUT');
     expect(put.request.url).toMatch(/\/insumos\/1$/);
+    expect(put.request.headers.get('If-Match')).toBe('"4"');
     put.flush(farinha);
     fixture.detectChanges();
     responderLista([farinha]);
@@ -179,6 +180,33 @@ describe('InsumosComponent', () => {
     expect(texto()).toContain('"Farinha" foi excluído por outra pessoa');
     expect(texto()).toContain('Novo insumo');
     responderLista([]);
+  });
+
+  it('avisa quando o insumo editado foi alterado por outra pessoa (412) e recarrega', () => {
+    responderLista([farinha]);
+    component.editar(farinha);
+
+    clicarSalvar();
+    http.expectOne((r) => r.method === 'PUT').flush(
+      { title: 'Dados desatualizados.', status: 412 },
+      { status: 412, statusText: 'Precondition Failed' },
+    );
+    fixture.detectChanges();
+
+    expect(texto()).toContain('"Farinha" foi alterado por outra pessoa enquanto você editava');
+    responderLista([{ ...farinha, custo: 9, versao: 5 }]);
+    expect(texto()).toContain('R$ 9,00');
+  });
+
+  it('não exclui um insumo que outra pessoa acabou de alterar (412)', () => {
+    responderLista([farinha]);
+
+    component.excluir(farinha);
+    http.expectOne((r) => r.method === 'DELETE').flush(null, { status: 412, statusText: 'Precondition Failed' });
+    fixture.detectChanges();
+
+    expect(texto()).toContain('foi alterado por outra pessoa e não foi excluído');
+    responderLista([farinha]);
   });
 
   it('exclui depois de confirmar e recarrega a lista', () => {

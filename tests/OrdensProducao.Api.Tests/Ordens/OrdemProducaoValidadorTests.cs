@@ -99,6 +99,18 @@ namespace OrdensProducao.Api.Tests.Ordens
             Assert.Empty(OrdemProducaoValidador.Validar(new CriarOrdemRequest("Pão", new() { Item(quantidade: 999_999_999.9999m) })));
         }
 
+        [Theory]
+        [InlineData(100, true)]
+        [InlineData(101, false)]
+        public void Nome_do_insumo_tem_o_mesmo_limite_do_cadastro(int tamanho, bool valido)
+        {
+            var item = new ItemReceitaRequest(new string('a', tamanho), 1m);
+
+            var erros = OrdemProducaoValidador.Validar(new CriarOrdemRequest("Pão", new() { item }));
+
+            Assert.Equal(valido, !erros.ContainsKey("itens[0].nomeInsumo"));
+        }
+
         [Fact]
         public void Erro_aponta_o_indice_do_item_certo()
         {

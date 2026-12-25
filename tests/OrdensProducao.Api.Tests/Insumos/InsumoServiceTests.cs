@@ -1,5 +1,6 @@
 using OrdensProducao.Api.Dtos;
 using OrdensProducao.Api.Models;
+using OrdensProducao.Api.Repositorios;
 using OrdensProducao.Api.Servicos;
 using OrdensProducao.Api.Tests.Fakes;
 
@@ -24,7 +25,7 @@ namespace OrdensProducao.Api.Tests.Insumos
             var resultado = await _servico.CriarAsync(new InsumoRequest("  Açúcar  ", "kg", 3.99m));
 
             Assert.True(resultado.Sucesso);
-            Assert.Equal(new InsumoResponse(1, "Açúcar", "Kg", 3.99m), resultado.Valor);
+            Assert.Equal(new InsumoResponse(1, "Açúcar", "Kg", 3.99m, 1), resultado.Valor);
             Assert.Single(_repositorio.Insumos);
             Assert.Equal(1, _repositorio.VezesSalvo);
         }
@@ -83,7 +84,7 @@ namespace OrdensProducao.Api.Tests.Insumos
             var resultado = await _servico.AtualizarAsync(1, new InsumoRequest("Farinha integral", "g", 0.5m));
 
             Assert.True(resultado.Sucesso);
-            Assert.Equal(new InsumoResponse(1, "Farinha integral", "g", 0.5m), resultado.Valor);
+            Assert.Equal(new InsumoResponse(1, "Farinha integral", "g", 0.5m, 2), resultado.Valor);
             Assert.Equal(1, _repositorio.VezesSalvo);
         }
 
@@ -198,8 +199,8 @@ namespace OrdensProducao.Api.Tests.Insumos
         [Theory]
         [InlineData(0, 10, 1, 10)]
         [InlineData(-5, 10, 1, 10)]
-        [InlineData(1, 0, 1, InsumoService.TamanhoPadrao)]
-        [InlineData(1, 500, 1, InsumoService.TamanhoMaximo)]
+        [InlineData(1, 0, 1, Paginacao.TamanhoPadrao)]
+        [InlineData(1, 500, 1, Paginacao.TamanhoMaximo)]
         [InlineData(2, 50, 2, 50)]
         public async Task Listar_ajusta_pagina_e_tamanho_fora_da_faixa(int pagina, int tamanho, int paginaEsperada, int tamanhoEsperado)
         {
@@ -230,6 +231,60 @@ namespace OrdensProducao.Api.Tests.Insumos
 
             Assert.Empty(pagina.Itens);
             Assert.Equal(1, pagina.Total);
+        }
+
+        // --- Edição simultânea ---
+
+        [Fact]
+        public async Task Atualizar_com_a_versao_atual_grava_e_sobe_a_versao()
+        {
+            _repositorio.Com(Novo("Farinha"));
+
+            var resultado = await _servico.AtualizarAsync(1, new InsumoRequest("Farinha", "Kg", 2m), versaoEsperada: 1);
+
+            Assert.True(resultado.Sucesso);
+            Assert.Equal(2, resultado.Valor!.Versao);
+        }
+
+        [Fact]
+        public async Task Atualizar_com_versao_antiga_nao_apaga_a_edicao_da_outra_pessoa()
+        {
+            _repositorio.Com(Novo("Farinha"));
+            await _servico.AtualizarAsync(1, new InsumoRequest("Farinha", "Kg", 5m), versaoEsperada: 1);
+
+            var resultado = await _servico.AtualizarAsync(1, new InsumoRequest("Farinha", "Kg", 9m), versaoEsperada: 1);
+
+            Assert.Equal(TipoFalha.VersaoAntiga, resultado.Falha);
+            Assert.Equal(5m, _repositorio.Insumos[0].Custo);
+        }
+
+        [Fact]
+        public async Task Excluir_com_versao_antiga_nao_exclui()
+        {
+            _repositorio.Com(Novo("Farinha"));
+
+            var resultado = await _servico.ExcluirAsync(1, versaoEsperada: 7);
+
+            Assert.Equal(TipoFalha.VersaoAntiga, resultado.Falha);
+            Assert.Single(_repositorio.Insumos);
+        }
+
+        [Theory]
+        [InlineData(true, null, TipoFalha.NaoEncontrado)]
+        [InlineData(true, 1, TipoFalha.NaoEncontrado)]
+        [InlineData(false, null, TipoFalha.Conflito)]
+        [InlineData(false, 1, TipoFalha.VersaoAntiga)]
+        public async Task Mudanca_entre_a_leitura_e_a_gravacao_vira_falha_clara(bool excluido, int? versao, TipoFalha esperada)
+        {
+            _repositorio.Com(Novo("Farinha"));
+            _repositorio.ConcorrenciaAoSalvar = new ConcorrenciaException(excluido, new Exception());
+
+            var edicao = await _servico.AtualizarAsync(1, new InsumoRequest("Farinha", "Kg", 2m), versao);
+            Assert.Equal(esperada, edicao.Falha);
+
+            _repositorio.Insumos[0].Versao = 1;
+            var exclusao = await _servico.ExcluirAsync(1, versao);
+            Assert.Equal(esperada, exclusao.Falha);
         }
     }
 }

@@ -84,6 +84,8 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 builder.Services.AddScoped<IInsumoRepository, InsumoRepository>();
 builder.Services.AddScoped<InsumoService>();
+builder.Services.AddScoped<IOrdemProducaoRepository, OrdemProducaoRepository>();
+builder.Services.AddScoped<OrdemProducaoService>();
 
 var app = builder.Build();
 

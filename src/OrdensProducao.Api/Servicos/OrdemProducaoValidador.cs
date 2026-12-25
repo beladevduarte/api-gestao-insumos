@@ -35,6 +35,8 @@ namespace OrdensProducao.Api.Servicos
 
                 if (string.IsNullOrWhiteSpace(item.NomeInsumo))
                     erros[$"itens[{i}].nomeInsumo"] = new[] { "O nome do insumo é obrigatório." };
+                else if (item.NomeInsumo.Trim().Length > InsumoValidador.NomeMaximo)
+                    erros[$"itens[{i}].nomeInsumo"] = new[] { $"O nome do insumo deve ter no máximo {InsumoValidador.NomeMaximo} caracteres." };
 
                 if (item.Quantidade is null or <= 0)
                     erros[$"itens[{i}].quantidade"] = new[] { "A quantidade deve ser maior que zero." };

@@ -81,11 +81,25 @@ namespace OrdensProducao.Api.Tests.Integracao
                 Semear($"Ordem {i}", itens: 1);
 
             _factory.Consultas.Zerar();
-            var ordens = await _client.GetFromJsonAsync<JsonElement>(Rota);
+            var ordens = (await _client.GetFromJsonAsync<JsonElement>(Rota)).GetProperty("itens");
 
             Assert.Equal(5, ordens.GetArrayLength());
             Assert.All(ordens.EnumerateArray(), o => Assert.Equal(1, o.GetProperty("itens").GetArrayLength()));
             Assert.True(_factory.Consultas.Total <= 2, $"Foram feitas {_factory.Consultas.Total} consultas.");
+        }
+
+        [Fact]
+        public async Task Listar_ordens_devolve_uma_pagina_com_o_total()
+        {
+            for (var i = 1; i <= 12; i++)
+                Semear($"Ordem {i}", itens: 2);
+
+            var pagina = await _client.GetFromJsonAsync<JsonElement>($"{Rota}?pagina=2&tamanho=10");
+
+            Assert.Equal(12, pagina.GetProperty("total").GetInt32());
+            Assert.Equal(new[] { "Ordem 11", "Ordem 12" },
+                pagina.GetProperty("itens").EnumerateArray().Select(o => o.GetProperty("descricao").GetString()));
+            Assert.All(pagina.GetProperty("itens").EnumerateArray(), o => Assert.Equal(2, o.GetProperty("itens").GetArrayLength()));
         }
 
         // Bug 5: dava para cancelar a mesma ordem várias vezes.

@@ -70,7 +70,7 @@ namespace OrdensProducao.Api.Seguranca
             {
                 options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
                 foreach (var rede in proxies.Select(System.Net.IPNetwork.Parse))
-                    options.KnownNetworks.Add(new Microsoft.AspNetCore.HttpOverrides.IPNetwork(rede.BaseAddress, rede.PrefixLength));
+                    options.KnownIPNetworks.Add(rede);
             });
 
             // Limite de requisições por IP

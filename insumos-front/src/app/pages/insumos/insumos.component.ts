@@ -196,7 +196,7 @@ export class InsumosComponent implements OnInit {
 
     const emEdicao = this.editando();
     const requisicao: Observable<Insumo> = emEdicao
-      ? this.servico.atualizar(emEdicao.id, dados)
+      ? this.servico.atualizar(emEdicao.id, emEdicao.versao, dados)
       : this.servico.criar(dados);
 
     this.salvando.set(true);
@@ -223,6 +223,17 @@ export class InsumosComponent implements OnInit {
       this.aviso.set({
         tipo: 'erro',
         texto: `"${emEdicao.nome}" foi excluído por outra pessoa enquanto você editava. A lista foi atualizada.`,
+      });
+      this.recarregar();
+      return;
+    }
+
+    if (status === 412 && emEdicao) {
+      this.editando.set(null);
+      this.form.reset();
+      this.aviso.set({
+        tipo: 'erro',
+        texto: `"${emEdicao.nome}" foi alterado por outra pessoa enquanto você editava. Nada foi gravado; confira os dados atuais na lista e edite de novo.`,
       });
       this.recarregar();
       return;
@@ -266,7 +277,7 @@ export class InsumosComponent implements OnInit {
   excluir(insumo: Insumo): void {
     this.excluindo.set(insumo.id);
     this.servico
-      .excluir(insumo.id)
+      .excluir(insumo.id, insumo.versao)
       .pipe(
         finalize(() => {
           this.excluindo.set(null);
@@ -283,7 +294,12 @@ export class InsumosComponent implements OnInit {
           const { status, mensagem } = lerErroApi(erro);
           this.aviso.set({
             tipo: 'erro',
-            texto: status === 404 ? `"${insumo.nome}" já tinha sido excluído por outra pessoa.` : mensagem,
+            texto:
+              status === 404
+                ? `"${insumo.nome}" já tinha sido excluído por outra pessoa.`
+                : status === 412
+                  ? `"${insumo.nome}" foi alterado por outra pessoa e não foi excluído. Confira os dados atuais.`
+                  : mensagem,
           });
           this.recarregar();
         },

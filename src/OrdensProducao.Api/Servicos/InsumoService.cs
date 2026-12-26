@@ -6,10 +6,9 @@ namespace OrdensProducao.Api.Servicos
 {
     public class InsumoService
     {
-        public const int TamanhoPadrao = 10;
-        public const int TamanhoMaximo = 50;
-
         private const string NaoEncontrado = "Insumo não encontrado. Ele pode ter sido excluído por outra pessoa.";
+        private const string Alterado =
+            "O insumo foi alterado por outra pessoa. Carregue os dados atuais e tente de novo.";
 
         private readonly IInsumoRepository _repositorio;
 
@@ -18,32 +17,30 @@ namespace OrdensProducao.Api.Servicos
             _repositorio = repositorio;
         }
 
-        // Valores fora da faixa são ajustados em vez de recusados: página < 1 vira 1,
-        // tamanho < 1 vira o padrão e tamanho acima do máximo vira o máximo.
-        public async Task<PaginaResponse<InsumoResponse>> ListarAsync(string? busca, int pagina, int tamanho)
+        public async Task<PaginaResponse<InsumoResponse>> ListarAsync(
+            string? busca, int pagina, int tamanho, CancellationToken ct = default)
         {
-            pagina = Math.Max(pagina, 1);
-            tamanho = tamanho < 1 ? TamanhoPadrao : Math.Min(tamanho, TamanhoMaximo);
-
-            var (itens, total) = await _repositorio.BuscarAsync(busca, (pagina - 1) * tamanho, tamanho);
-            return new PaginaResponse<InsumoResponse>(itens.Select(ParaResponse).ToList(), total, pagina, tamanho);
+            var paginacao = Paginacao.Ajustar(pagina, tamanho);
+            var (itens, total) = await _repositorio.BuscarAsync(busca, paginacao.Pular, paginacao.Tamanho, ct);
+            return new PaginaResponse<InsumoResponse>(
+                itens.Select(ParaResponse).ToList(), total, paginacao.Pagina, paginacao.Tamanho);
         }
 
-        public async Task<Resultado<InsumoResponse>> ObterAsync(int id)
+        public async Task<Resultado<InsumoResponse>> ObterAsync(int id, CancellationToken ct = default)
         {
-            var insumo = await _repositorio.ObterAsync(id);
+            var insumo = await _repositorio.ObterAsync(id, ct);
             return insumo is null
                 ? Resultado<InsumoResponse>.NaoEncontrado(NaoEncontrado)
                 : Resultado<InsumoResponse>.Ok(ParaResponse(insumo));
         }
 
-        public async Task<Resultado<InsumoResponse>> CriarAsync(InsumoRequest? request)
+        public async Task<Resultado<InsumoResponse>> CriarAsync(InsumoRequest? request, CancellationToken ct = default)
         {
             var (dados, erros) = InsumoValidador.Validar(request);
             if (dados is null)
                 return Resultado<InsumoResponse>.Invalido(erros);
 
-            if (await _repositorio.ExisteNomeAsync(dados.Nome))
+            if (await _repositorio.ExisteNomeAsync(dados.Nome, ct: ct))
                 return Resultado<InsumoResponse>.Conflito(NomeRepetido(dados.Nome));
 
             var insumo = new Insumo
@@ -53,10 +50,10 @@ namespace OrdensProducao.Api.Servicos
                 Custo = dados.Custo
             };
 
-            await _repositorio.AdicionarAsync(insumo);
+            _repositorio.Adicionar(insumo);
             try
             {
-                await _repositorio.SalvarAsync();
+                await _repositorio.SalvarAsync(ct);
             }
             catch (NomeDuplicadoException)
             {
@@ -66,47 +63,82 @@ namespace OrdensProducao.Api.Servicos
             return Resultado<InsumoResponse>.Ok(ParaResponse(insumo));
         }
 
-        public async Task<Resultado<InsumoResponse>> AtualizarAsync(int id, InsumoRequest? request)
+        // versaoEsperada vem do If-Match: é a versão que a pessoa estava vendo ao editar.
+        // Sem ela, a API aceita a edição sobre os dados atuais.
+        public async Task<Resultado<InsumoResponse>> AtualizarAsync(
+            int id, InsumoRequest? request, int? versaoEsperada = null, CancellationToken ct = default)
         {
             var (dados, erros) = InsumoValidador.Validar(request);
             if (dados is null)
                 return Resultado<InsumoResponse>.Invalido(erros);
 
-            var insumo = await _repositorio.ObterAsync(id);
+            var insumo = await _repositorio.ObterAsync(id, ct);
             if (insumo is null)
                 return Resultado<InsumoResponse>.NaoEncontrado(NaoEncontrado);
 
-            if (await _repositorio.ExisteNomeAsync(dados.Nome, ignorarId: id))
+            if (versaoEsperada is not null && versaoEsperada != insumo.Versao)
+                return Resultado<InsumoResponse>.VersaoAntiga(Alterado);
+
+            if (await _repositorio.ExisteNomeAsync(dados.Nome, ignorarId: id, ct))
                 return Resultado<InsumoResponse>.Conflito(NomeRepetido(dados.Nome));
 
             insumo.Nome = dados.Nome;
             insumo.UnidadeMedida = dados.UnidadeMedida;
             insumo.Custo = dados.Custo;
+            insumo.Versao++;
             try
             {
-                await _repositorio.SalvarAsync();
+                await _repositorio.SalvarAsync(ct);
             }
             catch (NomeDuplicadoException)
             {
                 return Resultado<InsumoResponse>.Conflito(NomeRepetido(dados.Nome));
             }
+            catch (ConcorrenciaException ex)
+            {
+                return FalhaDeConcorrencia<InsumoResponse>(ex, versaoEsperada);
+            }
 
             return Resultado<InsumoResponse>.Ok(ParaResponse(insumo));
         }
 
-        public async Task<Resultado<bool>> ExcluirAsync(int id)
+        public async Task<Resultado<bool>> ExcluirAsync(int id, int? versaoEsperada = null, CancellationToken ct = default)
         {
-            var insumo = await _repositorio.ObterAsync(id);
+            var insumo = await _repositorio.ObterAsync(id, ct);
             if (insumo is null)
                 return Resultado<bool>.NaoEncontrado(NaoEncontrado);
 
-            await _repositorio.RemoverAsync(insumo);
-            await _repositorio.SalvarAsync();
+            if (versaoEsperada is not null && versaoEsperada != insumo.Versao)
+                return Resultado<bool>.VersaoAntiga(Alterado);
+
+            _repositorio.Remover(insumo);
+            try
+            {
+                await _repositorio.SalvarAsync(ct);
+            }
+            catch (ConcorrenciaException ex)
+            {
+                return FalhaDeConcorrencia<bool>(ex, versaoEsperada);
+            }
+
             return Resultado<bool>.Ok(true);
+        }
+
+        // Outra requisição mudou o registro entre a leitura e a gravação desta.
+        private static Resultado<T> FalhaDeConcorrencia<T>(ConcorrenciaException ex, int? versaoEsperada)
+        {
+            if (ex.Excluido)
+                return Resultado<T>.NaoEncontrado(NaoEncontrado);
+
+            // 412 só faz sentido para quem mandou a condição (If-Match).
+            return versaoEsperada is null
+                ? Resultado<T>.Conflito(Alterado)
+                : Resultado<T>.VersaoAntiga(Alterado);
         }
 
         private static string NomeRepetido(string nome) => $"Já existe um insumo com o nome \"{nome}\".";
 
-        private static InsumoResponse ParaResponse(Insumo i) => new(i.Id, i.Nome, i.UnidadeMedida, i.Custo);
+        private static InsumoResponse ParaResponse(Insumo i) =>
+            new(i.Id, i.Nome, i.UnidadeMedida, i.Custo, i.Versao);
     }
 }

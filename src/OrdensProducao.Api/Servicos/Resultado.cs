@@ -5,7 +5,8 @@ namespace OrdensProducao.Api.Servicos
         Nenhuma,
         Validacao,
         NaoEncontrado,
-        Conflito
+        Conflito,
+        VersaoAntiga
     }
 
     // Resultado de uma operação de regra, sem depender de HTTP.
@@ -27,6 +28,9 @@ namespace OrdensProducao.Api.Servicos
 
         public static Resultado<T> NaoEncontrado(string mensagem) =>
             new() { Falha = TipoFalha.NaoEncontrado, Mensagem = mensagem };
+
+        public static Resultado<T> VersaoAntiga(string mensagem) =>
+            new() { Falha = TipoFalha.VersaoAntiga, Mensagem = mensagem };
 
         public static Resultado<T> Conflito(string mensagem) =>
             new() { Falha = TipoFalha.Conflito, Mensagem = mensagem };

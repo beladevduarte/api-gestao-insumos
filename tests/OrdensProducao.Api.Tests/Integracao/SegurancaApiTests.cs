@@ -240,12 +240,12 @@ namespace OrdensProducao.Api.Tests.Integracao
         private class RepositorioQueFalha : IInsumoRepository
         {
             private static Exception Erro() => new InvalidOperationException("detalhe-interno: senha do banco");
-            public Task<(List<Insumo> Itens, int Total)> BuscarAsync(string? busca, int pular, int pegar) => throw Erro();
-            public Task<Insumo?> ObterAsync(int id) => throw Erro();
-            public Task<bool> ExisteNomeAsync(string nome, int? ignorarId = null) => throw Erro();
-            public Task AdicionarAsync(Insumo insumo) => throw Erro();
-            public Task RemoverAsync(Insumo insumo) => throw Erro();
-            public Task SalvarAsync() => throw Erro();
+            public Task<(List<Insumo> Itens, int Total)> BuscarAsync(string? busca, int pular, int pegar, CancellationToken ct = default) => throw Erro();
+            public Task<Insumo?> ObterAsync(int id, CancellationToken ct = default) => throw Erro();
+            public Task<bool> ExisteNomeAsync(string nome, int? ignorarId = null, CancellationToken ct = default) => throw Erro();
+            public void Adicionar(Insumo insumo) => throw Erro();
+            public void Remover(Insumo insumo) => throw Erro();
+            public Task SalvarAsync(CancellationToken ct = default) => throw Erro();
         }
     }
 }

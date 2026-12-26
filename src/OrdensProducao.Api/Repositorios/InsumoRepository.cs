@@ -13,7 +13,7 @@ namespace OrdensProducao.Api.Repositorios
             _context = context;
         }
 
-        public async Task<(List<Insumo> Itens, int Total)> BuscarAsync(string? busca, int pular, int pegar)
+        public async Task<(List<Insumo> Itens, int Total)> BuscarAsync(string? busca, int pular, int pegar, CancellationToken ct = default)
         {
             var consulta = _context.Insumos.AsNoTracking();
 
@@ -23,46 +23,45 @@ namespace OrdensProducao.Api.Repositorios
                 consulta = consulta.Where(i => i.Nome.ToUpper().Contains(termo));
             }
 
-            var total = await consulta.CountAsync();
+            var total = await consulta.CountAsync(ct);
             var itens = await consulta
                 .OrderBy(i => i.Nome)
                 .ThenBy(i => i.Id)
                 .Skip(pular)
                 .Take(pegar)
-                .ToListAsync();
+                .ToListAsync(ct);
 
             return (itens, total);
         }
 
-        public Task<Insumo?> ObterAsync(int id) =>
-            _context.Insumos.FirstOrDefaultAsync(i => i.Id == id);
+        public Task<Insumo?> ObterAsync(int id, CancellationToken ct = default) =>
+            _context.Insumos.FirstOrDefaultAsync(i => i.Id == id, ct);
 
-        public Task<bool> ExisteNomeAsync(string nome, int? ignorarId = null)
+        public Task<bool> ExisteNomeAsync(string nome, int? ignorarId = null, CancellationToken ct = default)
         {
             // ToUpper vira UPPER() no SQL, então funciona igual no SQL Server e no SQLite dos testes.
             var nomeMaiusculo = nome.ToUpper();
             return _context.Insumos.AnyAsync(i =>
-                i.Nome.ToUpper() == nomeMaiusculo && (ignorarId == null || i.Id != ignorarId));
+                i.Nome.ToUpper() == nomeMaiusculo && (ignorarId == null || i.Id != ignorarId), ct);
         }
 
-        public async Task AdicionarAsync(Insumo insumo) =>
-            await _context.Insumos.AddAsync(insumo);
+        public void Adicionar(Insumo insumo) => _context.Insumos.Add(insumo);
 
-        public Task RemoverAsync(Insumo insumo)
-        {
-            _context.Insumos.Remove(insumo);
-            return Task.CompletedTask;
-        }
+        public void Remover(Insumo insumo) => _context.Insumos.Remove(insumo);
 
-        public async Task SalvarAsync()
+        public async Task SalvarAsync(CancellationToken ct = default)
         {
             try
             {
-                await _context.SaveChangesAsync();
+                await _context.SaveChangesAsync(ct);
             }
             catch (DbUpdateException ex) when (ViolouNomeUnico(ex))
             {
                 throw new NomeDuplicadoException(ex);
+            }
+            catch (DbUpdateConcurrencyException ex)
+            {
+                throw await ex.ParaConcorrenciaAsync(ct);
             }
         }
 

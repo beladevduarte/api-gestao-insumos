@@ -52,18 +52,20 @@ describe('InsumoService', () => {
   });
 
   it('atualiza com PUT no id do insumo', () => {
-    service.atualizar(7, { nome: 'Sal', unidadeMedida: 'g', custo: 1 }).subscribe();
+    service.atualizar(7, 3, { nome: 'Sal', unidadeMedida: 'g', custo: 1 }).subscribe();
 
     const req = http.expectOne(`${url}/7`);
     expect(req.request.method).toBe('PUT');
+    expect(req.request.headers.get('If-Match')).toBe('"3"');
     req.flush({ id: 7, nome: 'Sal', unidadeMedida: 'g', custo: 1 });
   });
 
   it('exclui com DELETE no id do insumo', () => {
-    service.excluir(7).subscribe();
+    service.excluir(7, 3).subscribe();
 
     const req = http.expectOne(`${url}/7`);
     expect(req.request.method).toBe('DELETE');
+    expect(req.request.headers.get('If-Match')).toBe('"3"');
     req.flush(null, { status: 204, statusText: 'No Content' });
   });
 });

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Models;
 using OrdensProducao.Api.Data;
+using OrdensProducao.Api.Operacao;
 using OrdensProducao.Api.Repositorios;
 using OrdensProducao.Api.Seguranca;
 using OrdensProducao.Api.Servicos;
@@ -23,8 +24,24 @@ if (args.Length > 0 && args[0] == "--gerar-hash-senha")
 
 var builder = WebApplication.CreateBuilder(args);
 
+// "--aplicar-migrations" atualiza o banco e sai. Com mais de uma instância da API, é um passo
+// do deploy, e a subida fica com Database__AplicarMigrationsAoIniciar=false.
+var soMigrations = args.Contains("--aplicar-migrations");
+
 // Services
-builder.Services.AddProblemDetails();
+builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = contexto =>
+{
+    // Erros gerados pelo framework, e não pelas regras, viriam com o título em inglês.
+    var problema = contexto.ProblemDetails;
+    problema.Title = (problema.Status, problema.Title) switch
+    {
+        (StatusCodes.Status404NotFound, "Not Found") => "Endereço não encontrado.",
+        (StatusCodes.Status405MethodNotAllowed, "Method Not Allowed") => "Método não aceito neste endereço.",
+        (StatusCodes.Status415UnsupportedMediaType, "Unsupported Media Type") => "Envie o corpo em JSON (Content-Type: application/json).",
+        (StatusCodes.Status500InternalServerError, _) => "Erro inesperado. Tente de novo em instantes.",
+        _ => problema.Title
+    };
+});
 builder.Services.AddControllers()
     .ConfigureApiBehaviorOptions(options =>
     {
@@ -73,6 +90,9 @@ builder.Services.AddSwaggerGen(swagger =>
 // JWT, CORS, limite de requisições e tamanho do corpo (Seguranca/ConfiguracaoSeguranca.cs)
 builder.AdicionarSeguranca();
 
+// Verificações de saúde, rastreamento e métricas (Operacao/ConfiguracaoOperacao.cs)
+builder.AdicionarOperacao();
+
 // DbContext
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 if (string.IsNullOrWhiteSpace(connectionString))
@@ -84,8 +104,13 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 builder.Services.AddScoped<IInsumoRepository, InsumoRepository>();
 builder.Services.AddScoped<InsumoService>();
+builder.Services.AddScoped<IOrdemProducaoRepository, OrdemProducaoRepository>();
+builder.Services.AddScoped<OrdemProducaoService>();
 
 var app = builder.Build();
+
+// Vem primeiro: daqui em diante o IP e o protocolo são os do cliente, não os do proxy.
+app.UseForwardedHeaders();
 
 // Fora de desenvolvimento, erro inesperado vira um 500 genérico em ProblemDetails:
 // o detalhe vai para o log, nunca para a resposta.
@@ -93,13 +118,18 @@ if (!app.Environment.IsDevelopment())
     app.UseExceptionHandler();
 
 app.UsarCabecalhosELimites();
+// Rota inexistente (404) e método não aceito (405) também respondem em ProblemDetails.
+app.UseStatusCodePages();
 
 // Cria o banco e aplica as migrations pendentes ao subir
-if (app.Configuration.GetValue("Database:AplicarMigrationsAoIniciar", true))
+if (soMigrations || app.Configuration.GetValue("Database:AplicarMigrationsAoIniciar", true))
 {
     using var scope = app.Services.CreateScope();
     scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
 }
+
+if (soMigrations)
+    return 0;
 
 // Pipeline
 if (app.Environment.IsDevelopment())
@@ -117,6 +147,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+app.MapearSaude();
 
 app.Run();
 return 0;

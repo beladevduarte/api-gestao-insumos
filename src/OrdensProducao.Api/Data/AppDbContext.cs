@@ -24,7 +24,16 @@ namespace OrdensProducao.Api.Data
                 // No SQL Server a collation padrão não diferencia maiúsculas, então o índice
                 // garante o nome único mesmo se duas requisições chegarem ao mesmo tempo.
                 insumo.HasIndex(i => i.Nome).IsUnique();
+
+                // UPDATE e DELETE levam "WHERE Versao = a que foi lida": se outra requisição gravou
+                // no meio do caminho, nenhuma linha é afetada e o EF avisa.
+                insumo.Property(i => i.Versao).IsConcurrencyToken();
             });
+
+            // Mesma proteção no cancelamento: só um dos pedidos simultâneos encontra a ordem "Pendente".
+            modelBuilder.Entity<OrdemProducao>()
+                .Property(o => o.Status)
+                .IsConcurrencyToken();
 
             modelBuilder.Entity<ItemReceita>()
                 .Property(i => i.Quantidade)

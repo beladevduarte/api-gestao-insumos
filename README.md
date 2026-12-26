@@ -4,20 +4,20 @@
 
 API em .NET 8 com Entity Framework Core e SQL Server, e tela em Angular, para cadastrar insumos (matérias-primas) e gerenciar ordens de produção.
 
-Foi um desafio técnico: recebi o sistema com bugs, regras só na interface, sem testes e sem proteção, e em 2 dias deixei pronto para ir a produção. Cada bug ganhou primeiro um teste que falhava no código original.
+Foi um desafio técnico em duas etapas. Recebi o módulo de ordens de produção, com bugs, e fiz sobre ele a primeira versão do cadastro de insumos. Na segunda etapa, em 2 dias, evoluí o conjunto para o nível de produção: regras no servidor, testes, segurança e CI. Cada bug das ordens ganhou primeiro um teste que falhava no código original.
 
 **Stack:** C# / .NET 8 · ASP.NET Core · EF Core · SQL Server · Angular 21 · xUnit · Docker · GitHub Actions
 
 ## O resultado
 
-| | Como recebi | Como entreguei |
+| | Antes da segunda etapa | Depois |
 |---|---|---|
-| Regras de negócio | Só na tela | No servidor, com erros em ProblemDetails, em português |
-| Testes | Nenhum | 170 (123 na API, 47 no front), com 100% da camada de regras coberta e o build reprovando abaixo de 80% |
+| Regras de negócio | A API só conferia se nome e unidade estavam preenchidos | No servidor, com erros em ProblemDetails, em português |
+| Testes | Só os arquivos iniciais do Angular, que não compilavam | 215 (166 na API, 6 deles contra um SQL Server real, e 49 no front), com 100% da camada de regras coberta e o build reprovando abaixo de 80% |
 | Segurança | Escrita aberta, CORS `*` | JWT nas escritas, limite de requisições, CORS restrito e CSP |
-| Teste de invasão | 13 vulnerabilidades em 23 ataques | 0 vulneráveis, com as saídas de antes e depois no repositório |
+| Teste de invasão | 13 de 23 testes reprovados (3 deles por ainda não existir login) | 0 reprovados, com as saídas de antes e depois no repositório |
 | Dependências vulneráveis | 5 na API e 6 no código do navegador | 0 nos dois |
-| Como rodava | Só na máquina de quem fez | Docker Compose e CI com três jobs: API, front e imagem |
+| Como roda | Passo a passo manual, editando a connection string no arquivo | Docker Compose e CI com três jobs: API, front e imagem |
 
 ## Bugs encontrados nas ordens de produção
 

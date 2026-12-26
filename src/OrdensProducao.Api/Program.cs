@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 using OrdensProducao.Api.Data;
 using OrdensProducao.Api.Operacao;
 using OrdensProducao.Api.Repositorios;
@@ -75,16 +75,17 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(swagger =>
 {
     // Botão "Authorize" no Swagger para colar o token do login
-    var esquema = new OpenApiSecurityScheme
+    swagger.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Type = SecuritySchemeType.Http,
         Scheme = "bearer",
         BearerFormat = "JWT",
-        Description = "Token obtido em POST /api/auth/login",
-        Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" }
-    };
-    swagger.AddSecurityDefinition("Bearer", esquema);
-    swagger.AddSecurityRequirement(new OpenApiSecurityRequirement { { esquema, Array.Empty<string>() } });
+        Description = "Token obtido em POST /api/auth/login"
+    });
+    swagger.AddSecurityRequirement(documento => new OpenApiSecurityRequirement
+    {
+        { new OpenApiSecuritySchemeReference("Bearer", documento), new List<string>() }
+    });
 });
 
 // JWT, CORS, limite de requisições e tamanho do corpo (Seguranca/ConfiguracaoSeguranca.cs)

@@ -1,10 +1,10 @@
 # Manual de Execução - Cadastro de Insumos
 
-Este documento descreve como executar a aplicação de Cadastro de Insumos, composta por **backend (.NET 8)**, **banco SQL Server** e **frontend (Angular)**. Todos os comandos partem da raiz do repositório.
+Este documento descreve como executar a aplicação de Cadastro de Insumos, composta por **backend (.NET 10)**, **banco SQL Server** e **frontend (Angular)**. Todos os comandos partem da raiz do repositório.
 
 ## Tecnologias Utilizadas
 
-- .NET 8 (API REST)
+- .NET 10 (API REST)
 - Entity Framework Core
 - SQL Server
 - Angular
@@ -14,7 +14,7 @@ Este documento descreve como executar a aplicação de Cadastro de Insumos, comp
 ## Pré-requisitos
 
 - Para a opção 1: [Docker Desktop](https://www.docker.com/products/docker-desktop/) (ou Docker Engine com o plugin `compose`).
-- Para a opção 2: [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0), [Node.js 22 ou superior](https://nodejs.org/) e um SQL Server (pode ser o do próprio Docker).
+- Para a opção 2: [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), [Node.js 22 ou superior](https://nodejs.org/) e um SQL Server (pode ser o do próprio Docker).
 
 ## Opção 1: tudo com Docker
 
@@ -187,7 +187,7 @@ npm ci
 npx ng test --watch=false
 ```
 
-O relatório de cobertura sai no console e em `coverage/coverage.cobertura.xml`. A versão do SDK fica fixada no .NET 8 pelo `global.json`.
+O relatório de cobertura sai no console e em `coverage/coverage.cobertura.xml`. A versão do SDK fica fixada no .NET 10 pelo `global.json`.
 
 ## Integração contínua
 

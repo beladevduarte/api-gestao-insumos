@@ -14,11 +14,20 @@ Ordem de trabalho: 1, 9, 3, 8, 4, 5, 6, 2, 7, 11, 12, 10, com os testes escritos
 
 **2. Migrations.** A migration original `20260306105255_Inicial` tinha sido reescrita como `InitialCreate`, o que quebraria bancos já existentes. Restaurei a original (o SQL é idêntico, só o namespace mudou) e criei `AdicionaInsumos`: tabela `Insumos` com índice único no nome (nomes repetidos ao mesmo tempo dão 409, não 500) e `Quantidade` com 4 casas, como já declarava o modelo. Num SQL Server real, um banco com a `Inicial` e dados recebeu só a nova migration sem perder nada, e um banco vazio foi criado do zero. Bancos da `InitialCreate` antiga se ajustam com `scripts/ajustar-banco-initialcreate.sql`.
 
-**7. Testes.** 166 no backend (unitários das regras e integração com `WebApplicationFactory` + SQLite em memória, 6 deles contra um SQL Server real) e 49 no front. O repositório é um fake, não um mock, porque as regras dependem de estado. A cobertura da camada de regras tem limite de 80%, que reprova o build, e hoje está em 100%. Depois da entrega, uma conferência num SQL Server real achou dois erros 500 que o SQLite não acusa, corrigidos com teste: página gigante na listagem (o cálculo estourava o `int`) e quantidade acima da coluna numa ordem (agora 400, com máximo de 999.999.999,9999).
+**7. Testes.** 168 no backend (unitários das regras e integração com `WebApplicationFactory` + SQLite em memória, 6 deles contra um SQL Server real) e 49 no front. O repositório é um fake, não um mock, porque as regras dependem de estado. A cobertura da camada de regras tem limite de 80%, que reprova o build, e hoje está em 100%. Depois da entrega, uma conferência num SQL Server real achou dois erros 500 que o SQLite não acusa, corrigidos com teste: página gigante na listagem (o cálculo estourava o `int`) e quantidade acima da coluna numa ordem (agora 400, com máximo de 999.999.999,9999).
 
 **11. Segurança.** Rodei o pentest antes de corrigir: 13 de 23 testes reprovados (3 deles, T05, T06 e T22, por ainda não existir login); depois, 0. JWT só nas escritas, com um usuário da configuração e a senha em hash. Limite por IP (5 logins e 30 escritas por minuto), corpo de até 64 KB, CORS só para o front, cabeçalhos e CSP, e erro 500 genérico. Atualizações de patch zeraram as dependências vulneráveis da API e do navegador.
 
 **12. CI.** Três jobs: API (build, testes, cobertura e pacotes), front (audit, testes e build) e Docker, que sobe o compose do zero e testa login, cadastro e CSP.
+
+## Depois da entrega: migração para o .NET 10
+
+O .NET 8 saiu de suporte em 10/11/2026 e deixou de receber correção de segurança. Fui para o 10, e não para o 11, porque ele é a versão de suporte longo. O que a troca exigiu:
+
+- **Banco:** nenhuma migration nova. Desde o EF Core 9, `Migrate()` falha se o modelo tiver mudança sem migration, e a API não subiria; um teste confere isso antes do deploy.
+- **Proxy confiável:** `KnownNetworks` ficou obsoleto e virou `KnownIPNetworks`.
+- **Swagger:** o Swashbuckle 10 mudou a forma de declarar o token. Um teste confere o documento gerado.
+- **Testes:** o EF Core soma as configurações de cada `AddDbContext`, e a troca de SQL Server por SQLite precisou remover também a configuração anterior.
 
 ## Bugs nas ordens de produção
 

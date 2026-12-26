@@ -3,7 +3,9 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using OrdensProducao.Api.Data;
 
 namespace OrdensProducao.Api.Tests.Integracao
 {
@@ -56,6 +58,30 @@ namespace OrdensProducao.Api.Tests.Integracao
             Assert.Equal(HttpStatusCode.OK, (await cliente.GetAsync("/api/ordemproducao")).StatusCode);
             Assert.Equal(HttpStatusCode.TooManyRequests, (await cliente.GetAsync("/api/insumos")).StatusCode);
             Assert.Equal(HttpStatusCode.OK, (await cliente.GetAsync("/health/live")).StatusCode);
+        }
+
+        [Fact]
+        public async Task Swagger_descreve_a_api_e_pede_o_token()
+        {
+            using var factory = new ApiFactory();
+            var cliente = factory.WithWebHostBuilder(b => b.UseEnvironment("Development")).CreateClient();
+
+            var documento = await cliente.GetFromJsonAsync<JsonElement>("/swagger/v1/swagger.json");
+
+            Assert.True(documento.GetProperty("paths").TryGetProperty("/api/Insumos", out _));
+            Assert.Equal("bearer", documento.GetProperty("components").GetProperty("securitySchemes")
+                .GetProperty("Bearer").GetProperty("scheme").GetString());
+            Assert.True(documento.GetProperty("security")[0].TryGetProperty("Bearer", out _));
+        }
+
+        // Desde o EF Core 9, Migrate() falha se o modelo tiver mudança sem migration, e a API não subiria.
+        [Fact]
+        public void Modelo_nao_tem_mudanca_sem_migration()
+        {
+            using var contexto = new AppDbContext(
+                new DbContextOptionsBuilder<AppDbContext>().UseSqlServer("Server=nao-usado").Options);
+
+            Assert.False(contexto.Database.HasPendingModelChanges());
         }
 
         // Limite de 1 por minuto: o segundo cliente só passa se a API enxergar o IP dele.

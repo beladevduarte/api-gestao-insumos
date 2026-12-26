@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OrdensProducao.Api.Data;
@@ -59,6 +60,8 @@ namespace OrdensProducao.Api.Tests.Integracao
             {
                 TrocarServicos?.Invoke(services);
                 services.RemoveAll<DbContextOptions<AppDbContext>>();
+                // Desde o EF Core 9, cada AddDbContext soma a sua configuração: sem isto, ficariam os dois bancos.
+                services.RemoveAll<IDbContextOptionsConfiguration<AppDbContext>>();
 
                 if (SemBanco)
                 {

@@ -7,7 +7,7 @@ services:
       ACCEPT_EULA: "Y"
       MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:-Insumos@Dev2026}
     ports:
-      - "14333:1433"
+      - "127.0.0.1:14333:1433"
     volumes:
       - sqldata:/var/opt/mssql
     healthcheck:
@@ -23,7 +23,7 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__DefaultConnection: "Server=db,1433;Database=InsumosDb;User Id=sa;Password=${MSSQL_SA_PASSWORD:-Insumos@Dev2026};TrustServerCertificate=True;"
     ports:
-      - "5188:8080"
+      - "127.0.0.1:5188:8080"
     depends_on:
       db:
         condition: service_healthy
@@ -31,7 +31,7 @@ services:
   front:
     build: ./insumos-front
     ports:
-      - "4200:80"
+      - "127.0.0.1:4200:80"
     depends_on:
       - api
 

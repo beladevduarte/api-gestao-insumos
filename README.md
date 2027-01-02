@@ -8,6 +8,10 @@ Foi um desafio técnico em duas etapas. Recebi o módulo de ordens de produção
 
 **Stack:** C# / .NET 10 · ASP.NET Core · EF Core · SQL Server · Angular 21 · xUnit · Docker · GitHub Actions
 
+![Tela de insumos: lista com nome, unidade e custo, busca por nome e o formulário de cadastro ao lado](docs/cadastro-de-insumos.png)
+
+Os insumos da imagem são dados de exemplo.
+
 ## O resultado
 
 | | Antes da segunda etapa | Depois |
